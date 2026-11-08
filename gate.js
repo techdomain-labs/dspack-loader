@@ -12,7 +12,7 @@
  * Loader tree. Keeping the gate here means editing the loader's `lib/*.js`
  * (the code that actually changes) never forces a restart.
  *
- * @module @local/dspack-loader/gate
+ * @module @techdomain-ai/dspack-loader/gate
  */
 
 /** Only the tool registry is required. */

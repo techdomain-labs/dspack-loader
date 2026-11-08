@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **是** | 一个普通 DSH Host Bundle：`package.json` 声明 `dsh.bundle.patch`，patch 插入一行 `@local/dspack-loader` |
+| **是** | 一个普通 DSH Host Bundle：`package.json` 声明 `dsh.bundle.patch`，patch 插入一行 `@techdomain-ai/dspack-loader` |
 | **是** | 一个 Host 插件：`export function apply(ctx, config)` + `export const inject = [...]` |
 | **不是** | 不是 dspack 的解释器进程；它跑在 Host 进程里，用 `ctx` 服务完成注册 |
 | **不是** | 不把 dspack 装进 profile（不 `pnpm add` 包本身、不改 `dsh.profile.bundles`） |
@@ -104,7 +104,7 @@ unload(插件行禁用)
 
 ```yaml
 - id: dspack-gate
-  name: '@local/dspack-loader/gate'
+  name: '@techdomain-ai/dspack-loader/gate'
   config: { gate: { allow: [read, write, edit, ...] } }
 ```
 
@@ -133,7 +133,7 @@ manifest / diff / skills / agents / commands / hooks / tools 都能在普通 Nod
   Loader 根树留下没有 patch 行的条目，插件管理器会判成 unmanaged，切换插件必须
   重启；子 fiber 随本插件一起释放。
 - **会话 preset 的 tool gate 是独立模块**：preset 树里的模块无法被 HMR 重载，
-  把 `@local/dspack-loader/gate` 与主代码分开，改 `lib/*.js` 不会被迫重启。gate
+  把 `@techdomain-ai/dspack-loader/gate` 与主代码分开，改 `lib/*.js` 不会被迫重启。gate
   只限制**继承**工具，因此声明的工具清单生效且不隐藏 preset 自己的工具行。
 - **`expose: subagent` 额外装 `tools.guard`**：`tools.restrict` 不过滤作用域
   本层，而本机 Harness 把委派工具装在该层；guard 拒绝

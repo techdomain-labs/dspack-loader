@@ -1,4 +1,4 @@
-# @local/dspack-loader（中文版）
+# @techdomain-ai/dspack-loader（中文版）
 
 > English: [README.md](README.md)。本文与英文版同步，侧重“怎么用”；实现细节在
 > [docs/](docs/README.md)。
@@ -157,7 +157,7 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 
 ```yaml
 - id: dspack-loader
-  name: '@local/dspack-loader'
+  name: '@techdomain-ai/dspack-loader'
   config:
     registryPath: 'E:/dsh/dspack/registry.json'   # 默认 $DSH_HOME/dspack/registry.json
     dshHome: 'C:/Users/me/.dsh'                   # 默认 $DSH_HOME，其次 ~/.dsh

@@ -1,6 +1,6 @@
 # 13 · 把加载器分发给别人
 
-本文回答一件事：**怎么把 `@local/dspack-loader` 交给另一台机器上的另一个人，让
+本文回答一件事：**怎么把 `@techdomain-ai/dspack-loader` 交给另一台机器上的另一个人，让
 他装进自己的 DeepSeek Harness 并正常使用。** 分发包本身的形态、DSH 认什么、
 GitHub / 本地目录 / tarball / npm 四条投递路线、对方的验收步骤，以及最容易
 踩的坑。
@@ -24,7 +24,7 @@ GitHub / 本地目录 / tarball / npm 四条投递路线、对方的验收步骤
 不需要额外构建：
 
 - `package.json` 声明了 `dsh.bundle.patch: ./cordis.patch.yml`，DSH 才认它是
-  Bundle；patch 里那一行 `name: '@local/dspack-loader'` 就是加载器模块名。
+  Bundle；patch 里那一行 `name: '@techdomain-ai/dspack-loader'` 就是加载器模块名。
 - 浏览器半边 `lib/client.js` 是**预构建**的 `window.__ModuleLoader__.load({...})`
   模块，`exports['./client']` + `dsh.client.platform: 'web'` 直接可用，没有
   打包/编译步骤。
@@ -48,7 +48,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 | 本地目录 | 整个 `dspack-loader/` 文件夹（zip 即可） | 插件页填目录**绝对路径**；或 `dsh plugin add E:\path\dspack-loader` | 同一台机器、内网、要边改边用 | pnpm 记 `link:`，**源目录不能移动/删除**；升级 = 改源目录 + 重启/开关插件行 |
 | 压缩包 | `npm pack` 生成的 `*.tgz` | 插件页填 tgz **绝对路径**；或 `dsh plugin add E:\path\xxx.tgz` | 单文件、版本固定、最省心 | 装的是**副本**；升级 = 卸载后重装；兼容性检查在安装**之后**，失败会回滚 |
 | Git | 仓库地址 + tag | `dsh plugin add github:<you>/<repo>#v0.3.0` 或插件页填同一 spec | 公开/内网 Git，想留版本历史 | 需要 Git 与 Git 主机连通；仓库若有 `prepare` 构建脚本会被 pnpm 拦（**本包不需要构建**） |
-| npm | 发布后的 `包名@版本` | `dsh plugin add <包名>@0.3.0` 或插件页 | 多人、长期、要 semver | 先按 §3 改名 |
+| npm | 发布后的 `包名@版本` | `dsh plugin add <包名>@0.3.0` 或插件页 | 多人、长期、要 semver | 先按 §3 确认 scope 归你 |
 
 ### 在 GitHub 上开源
 
@@ -78,26 +78,29 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 装完组合包默认被选中；没有 HMR 的 profile 需要重启进程才加载 Host 代码。装完
 **重启一次 DSH** 最稳（或确认插件页里这一行已启用），再刷新浏览器页面。
 
-## 3. 想发 npm：先改名（可选）
+## 3. 想发 npm：先确认 scope 和仓库地址
 
-现在叫 `@local/dspack-loader`：`@local` 不是你的 npm scope。GitHub / 目录 /
-tarball 安装都不受影响，只有 `npm publish` 需要换名。`private` 已经去掉；
-如果担心误发，可以加回来。
+包名是 `@techdomain-ai/dspack-loader`。scope `@techdomain-ai` 必须是你在 npm 上
+**拥有**的 scope（组织或个人 scope），否则 `npm publish` 会被拒（403）。scope 不是
+自己的时候，GitHub / 目录 / tarball 三条路线照常可用，只是 npm 这条走不通。
+`private` 已经去掉；如果担心误发，可以加回来。
 
-改名会牵动模块身份，**必须一起改**，否则插件装上了也加载不起来：
+发布前还得把 `repository` / `homepage` / `bugs` 换掉——现在仍是 `OWNER/...` 占位。
+
+以后再改名会牵动模块身份，**必须一起改**，否则插件装上了也加载不起来：
 
 | 位置 | 改什么 | 不改的后果 |
 |---|---|---|
 | `package.json` | `name` → 你的 scope，`repository` / `homepage` / `bugs` 换成新地址 | 发布被拒 |
 | `cordis.patch.yml` | 那一行 `name` | Loader 按这个名字 `import`，找不到模块 → 整行加载失败 |
-| `lib/agents.js` | `LOADER_PACKAGE = '@local/dspack-loader/gate'` | `expose: session` 的 preset 末尾会插入不存在的 gate 行 |
+| `lib/agents.js` | `LOADER_PACKAGE = '@techdomain-ai/dspack-loader/gate'` | `expose: session` 的 preset 末尾会插入不存在的 gate 行 |
 | `lib/client.js` | `id`、`STYLE_ID`、`tag.dataset.plugin`、`NS` | 浏览器模块身份与包名不一致，面板可能挂不上/样式无法回收 |
 | 文档 | README / docs 里的包名与安装 spec | 只是误导 |
 
 一个更省事的替代：**不改名，用别名安装**。对方 profile 里写
-`"@local/dspack-loader": "npm:<你的包名>@0.3.0"`（`dsh plugin add` 的 spec 解析
+`"@techdomain-ai/dspack-loader": "npm:<你的包名>@0.3.0"`（`dsh plugin add` 的 spec 解析
 按注册表包名走，别名需要手工改 profile 的 `package.json` 再 `pnpm install`），
-安装名仍是 `@local/dspack-loader`，patch 行天然对得上；`./gate` 子路径导出也随
+安装名仍是 `@techdomain-ai/dspack-loader`，patch 行天然对得上；`./gate` 子路径导出也随
 别名解析，所以 preset 里的 gate 行同样有效。多人长期用还是建议正经改名。
 
 ## 4. 对方需要什么
@@ -106,7 +109,7 @@ tarball 安装都不受影响，只有 `npm publish` 需要换名。`private` �
   （`incompatible-version`），可以：
 
   ```text
-  dsh plugin --profile <name> allow-version @local/dspack-loader@0.3.0 \
+  dsh plugin --profile <name> allow-version @techdomain-ai/dspack-loader@0.3.0 \
       --dsh-version <对方精确版本> --accept-risk
   ```
 

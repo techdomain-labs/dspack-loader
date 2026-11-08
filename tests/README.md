@@ -1,6 +1,6 @@
 # tests
 
-`node:test` regression suite for `@local/dspack-loader`. It runs under plain
+`node:test` regression suite for `@techdomain-ai/dspack-loader`. It runs under plain
 Node with no DSH installation and no network: every pack is written into a
 temporary directory, and the manager is driven through a fake host context.
 

@@ -1,6 +1,6 @@
 # 修改记录
 
-本文件记录 `@local/dspack-loader` 的可观察变更。格式参考
+本文件记录 `@techdomain-ai/dspack-loader` 的可观察变更。格式参考
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
@@ -8,6 +8,11 @@
 
 ### 变更
 
+- **包名改为 `@techdomain-ai/dspack-loader`**（原 `@local/dspack-loader`）。
+  模块身份随包名一起改：`cordis.patch.yml` 的 patch 行、`lib/agents.js` 的
+  `LOADER_PACKAGE`（`/gate` 子路径）、`lib/client.js` 的模块 id / `STYLE_ID` /
+  `dataset.plugin` / `NS`。已安装的 profile 要把依赖名与 `dsh.profile.bundles`
+  的条目一起改掉再重启，否则加载器解析不到模块。
 - **仓库可直接作为 GitHub Bundle 安装**：去掉 `private`，补 `license` /
   `repository` / `homepage` / `bugs` / `keywords`；`.gitignore` 不再忽略
   `tests/`，测试随仓库走。

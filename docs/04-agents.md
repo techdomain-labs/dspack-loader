@@ -33,7 +33,7 @@ Preset 的组成 = **standard 组合为模板**，做三件事：
 
 ```yaml
 - id: dspack-gate
-  name: '@local/dspack-loader/gate'
+  name: '@techdomain-ai/dspack-loader/gate'
   config: { gate: { allow: [<解析后的真实工具名>] } }
 ```
 

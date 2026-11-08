@@ -1,6 +1,6 @@
 # dspack 加载器文档
 
-`@local/dspack-loader` 是一个 DeepSeek Harness **Host 插件**（Bundle 里的一行），
+`@techdomain-ai/dspack-loader` 是一个 DeepSeek Harness **Host 插件**（Bundle 里的一行），
 负责把按照 [`SPEC.md`](../SPEC.md) 组织的目录（能力包）解释成
 DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加载模式、发现规则、
 支持什么、注册到 DSH 的哪个点、什么时候生效、怎么撤销、有什么限制**。

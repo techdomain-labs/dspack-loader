@@ -7,7 +7,7 @@
  *
  * Documented per capability in `docs/`; the recipe for a pack is `SPEC.md`.
  *
- * @module @local/dspack-loader
+ * @module @techdomain-ai/dspack-loader
  */
 
 import { DspackManager } from './lib/loader.js'

@@ -1,5 +1,5 @@
 {
-  "name": "@local/dspack-loader",
+  "name": "@techdomain-ai/dspack-loader",
   "version": "0.3.0",
   "description": "dspack loader: discovers dspack capability packs and registers their skills, MCP servers, agents, commands and hooks in DeepSeek Harness.",
   "author": "xing.zhang",

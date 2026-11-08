@@ -4,5 +4,5 @@
 # hook listeners.
 - insert:
     - id: dspack-loader
-      name: '@local/dspack-loader'
+      name: '@techdomain-ai/dspack-loader'
       config: {}

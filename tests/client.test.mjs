@@ -109,7 +109,7 @@ test('package declares the client half the Web GUI loads', async () => {
 
 test('bundle adds one sidebar row labelled dspack-loader and the panel it opens', async () => {
   const bundle = await loadBundle()
-  assert.equal(bundle.id, '@local/dspack-loader')
+  assert.equal(bundle.id, '@techdomain-ai/dspack-loader')
   assert.equal(bundle.exports.name, 'dspack-loader')
   assert.deepEqual(Array.from(bundle.exports.inject), ['slots', 'locale'])
   const row = bundle.registrations.find((entry) => entry.spec.name === 'sidebar.panellist')

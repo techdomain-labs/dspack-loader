@@ -1,4 +1,4 @@
-# @local/dspack-loader
+# @techdomain-ai/dspack-loader
 
 > 中文版：[README.zh.md](README.zh.md)
 
@@ -165,7 +165,7 @@ The plugin row works with no configuration. To move the registry:
 
 ```yaml
 - id: dspack-loader
-  name: '@local/dspack-loader'
+  name: '@techdomain-ai/dspack-loader'
   config:
     registryPath: 'E:/dsh/dspack/registry.json'   # default: $DSH_HOME/dspack/registry.json
     dshHome: 'C:/Users/me/.dsh'                   # default: $DSH_HOME, else ~/.dsh

@@ -6,7 +6,7 @@
 > [../CHANGELOG.md](../CHANGELOG.md)。
 >
 > 基线：DSH **0.2.1-rc.5**（Desktop，profile `desktop`，Windows），
-> `@local/dspack-loader` **0.3.0**。
+> `@techdomain-ai/dspack-loader` **0.3.0**。
 
 ## 结论
 
