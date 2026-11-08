@@ -20,6 +20,29 @@ capabilities available in chat, with no profile reinstall and no restart.
   confirmation, and each call's result lands in its own framed record in the
   call log. See [docs/12-panel.md](docs/12-panel.md).
 
+## Install
+
+DeepSeek Harness `^0.2.1-rc.5`, plus Git for a repository install. From
+GitHub, pin a release tag (`<owner>` is the repository owner):
+
+```text
+# DSH → Plugins → Add plugin, enter:
+github:<owner>/dspack-loader#v0.3.0
+
+# for a non-desktop profile, from a terminal:
+dsh plugin add github:<owner>/dspack-loader#v0.3.0
+```
+
+A local directory or a `npm pack` tarball works the same way: point the same
+dialog at its absolute path. Restart DSH after installing — the loader
+registers itself at startup. It is only the shell: `/dspack list` stays empty
+until you register a pack with `/dspack add <absolute path>`.
+
+The loader runs inside the Host process and may start MCP servers and hook
+commands, so install it only from sources you trust and prefer a pinned tag.
+See [docs/13-distribution.md](docs/13-distribution.md) for every route,
+upgrade rules and troubleshooting.
+
 ## Quick start
 
 ```text
@@ -153,12 +176,14 @@ The plugin row works with no configuration. To move the registry:
 - DeepSeek Harness `^0.2.1-rc.5` (declared as `engines.dsh`; DSH refuses to
   activate the row on an incompatible version instead of failing at runtime).
 - Node.js 22.8 or newer (for the test runner flags).
+- Git and network access to the repository host, only when installing from a
+  Git address.
 - Windows or a POSIX host. Hook commands run through `pwsh` on Windows and
   `bash -c` elsewhere.
 
-Upgrading the loader: replace the plugin directory, then disable/enable the row
-(or restart DSH), and confirm with `/dspack list`. A pack whose fingerprint
-changed shows `needs-review` until it is re-added; nothing is lost.
+Upgrading the loader: install the new tag (or replace a linked directory),
+restart DSH, and confirm with `/dspack list`. A pack whose fingerprint changed
+shows `needs-review` until it is re-added; nothing is lost.
 
 ## Documentation
 
@@ -172,6 +197,10 @@ changed shows `needs-review` until it is re-added; nothing is lost.
 | [docs/09-troubleshooting.md](docs/09-troubleshooting.md) | “I cannot see the skill / the command / my hook” and similar |
 | [docs/10-test-prompt.md](docs/10-test-prompt.md) | Copy-paste end-to-end acceptance prompt for the sample pack |
 | [docs/11-gaps.md](docs/11-gaps.md) | Known gaps, fixes, and what is covered by automated tests |
+| [docs/12-panel.md](docs/12-panel.md) | Web GUI panel: entry, register/remove dialogs, call log, routes, security model |
+| [docs/13-distribution.md](docs/13-distribution.md) | **Handing it to someone else**: GitHub/directory/tarball/npm routes, rename checklist, acceptance |
+| [SPEC.md](SPEC.md) | The dspack pack format |
+| [GLOSSARY.md](GLOSSARY.md) | Terminology |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 
 ## Tests
@@ -183,3 +212,7 @@ npm test
 The suite runs under plain Node with a fake host context; it does not need a
 running Harness. See [tests/README.md](tests/README.md) for coverage and how to
 add a case.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -4,8 +4,10 @@ A complete, runnable dspack fixture that exercises every capability of the
 loader. Register it with:
 
 ```text
-/dspack add E:\Compile_Environment\deepseek-harness-workspace\dspack-loader\examples\acme-review
+/dspack add E:\work\dspack-loader\examples\acme-review
 ```
+
+Replace the path with the absolute location of this folder on your machine.
 
 The trust dialog lists everything below and asks which capabilities to grant.
 Granting all six exercises the whole surface.
@@ -37,7 +39,7 @@ Granting all six exercises the whole surface.
 
 The full, copy-paste acceptance prompt (every capability, expected outputs, human
 slash-command steps, optional deep checks) lives in
-[`dspack-loader/docs/10-test-prompt.md`](../../dspack-loader/docs/10-test-prompt.md).
+[`docs/10-test-prompt.md`](../../docs/10-test-prompt.md).
 A shorter version for a quick pass:
 
 ```text

@@ -4,6 +4,29 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [未发布]
+
+### 变更
+
+- **仓库可直接作为 GitHub Bundle 安装**：去掉 `private`，补 `license` /
+  `repository` / `homepage` / `bugs` / `keywords`；`.gitignore` 不再忽略
+  `tests/`，测试随仓库走。
+- **新增 `LICENSE`（MIT）、`SPEC.md`、`GLOSSARY.md`**：规范与术语随包分发；修正
+  文档里指向包外和本机路径的链接。
+- **新增 `.github/workflows/test.yml`**：Node 22/24 × Ubuntu/Windows 跑
+  `npm test`。
+- **`@deepseek-ai/dsh-mcp-client` 标为 optional peer**：pnpm 不会从公共注册表
+  自动装一份，仍由 Harness 在运行期提供。
+
+### 文档
+
+- **[docs/13-distribution.md](docs/13-distribution.md)**：把加载器分发给别人的完整
+  说明——四条投递路线（本地目录 / tarball / Git / npm）、GitHub 开源仓库要求与
+  发版流程、发 npm 时改名会牵动的四处模块身份、对方环境与兼容性、装完的验收
+  步骤、常见失败。
+- README（中英）补上 **Install**（GitHub / tgz / 目录）、升级规则、安全提示与
+  许可证；docs 索引补上 12、13、SPEC、GLOSSARY。
+
 ## [0.3.0] - 2026-11-08
 
 ### 新增

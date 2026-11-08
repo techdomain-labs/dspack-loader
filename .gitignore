@@ -1,2 +1,7 @@
-tests
-
+node_modules/
+dist/
+*.tgz
+.pnpm-store/
+_npm-cache/
+.DS_Store
+Thumbs.db

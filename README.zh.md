@@ -17,6 +17,27 @@ hooks）。登记之后，包里的能力直接出现在对话里，不需要重
   目录、再勾选能力），删除有确认框；每次调用的结果在下方调用记录里各占一张
   小卡片。细节见 [docs/12-panel.md](docs/12-panel.md)。
 
+## 安装
+
+需要 DeepSeek Harness `^0.2.1-rc.5`；从 GitHub 安装还需要 Git。建议 pin 一个
+发布 tag（`<owner>` 换成仓库所有者）：
+
+```text
+# DSH → 左侧栏「插件」→「添加插件」，填：
+github:<owner>/dspack-loader#v0.3.0
+
+# 非 desktop profile，也可以在终端里：
+dsh plugin add github:<owner>/dspack-loader#v0.3.0
+```
+
+本地目录和 `npm pack` 出的 tgz 同理：在同一个对话框里填**绝对路径**。装完
+**重启 DSH**——加载器在启动时注册自己。它只是个壳：`/dspack list` 一开始是空的，
+还要 `/dspack add <包目录绝对路径>` 登记能力包。
+
+加载器跑在 Host 进程里，能替你启动 MCP 进程和 hook 命令，所以只从你信任的来源
+安装，并尽量 pin tag。其他路线、升级规则与排错见
+[docs/13-distribution.md](docs/13-distribution.md)。
+
 ## 快速开始
 
 ```text
@@ -147,9 +168,10 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 - DeepSeek Harness `^0.2.1-rc.5`（`engines.dsh` 声明；版本不满足时 DSH 在激活前
   拒绝，而不是运行期报错）。
 - Node.js 22.8 或更新（测试运行参数需要）。
+- 从 Git 地址安装时，需要 Git 且能访问仓库主机。
 - Windows 或 POSIX 主机。Windows 下 hook 走 `pwsh`，其他平台走 `bash -c`。
 
-升级加载器：替换插件目录 → 禁用/启用该行（或重启 DSH）→ `/dspack list` 确认。
+升级加载器：装新 tag（目录安装则替换源目录）→ 重启 DSH → `/dspack list` 确认。
 指纹变了的包会显示 `needs-review`，重新 `/dspack add` 即可，不会丢记录。
 
 ## 文档
@@ -164,6 +186,10 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 | [docs/09-troubleshooting.md](docs/09-troubleshooting.md) | “技能看不到 / 命令没输出 / hook 不执行”等 |
 | [docs/10-test-prompt.md](docs/10-test-prompt.md) | 可直接粘贴的示例包端到端验收提示词 |
 | [docs/11-gaps.md](docs/11-gaps.md) | 已知缺口、修复情况、自动化测试覆盖 |
+| [docs/12-panel.md](docs/12-panel.md) | Web GUI 面板：入口、登记/删除弹窗、调用记录、数据协议、安全模型 |
+| [docs/13-distribution.md](docs/13-distribution.md) | **发给别人装**：tarball/目录/Git/npm 四条路线、改名清单、验收与常见失败 |
+| [SPEC.md](SPEC.md) | dspack 能力包格式规范 |
+| [GLOSSARY.md](GLOSSARY.md) | 术语表 |
 | [CHANGELOG.md](CHANGELOG.md) | 每个版本改了什么 |
 
 ## 测试
@@ -174,3 +200,7 @@ npm test
 
 测试用普通 Node + 假 Host 上下文运行，不需要启动 Harness。覆盖范围与新增用例的
 写法见 [tests/README.md](tests/README.md)。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。

@@ -172,7 +172,7 @@ agents:
     → enabled acme-review  [ok]
       loaded: 2 skills, 1 MCP servers, 2 agents, 1 commands, 2 hooks
 
-/dspack add E:\Compile_Environment\deepseek-harness-workspace\dspack-loader\examples\acme-review
+/dspack add E:\work\dspack-loader\examples\acme-review
     → 弹出多选信任框：skills / agents / mcp-http / mcp-stdio / commands / hooks
       全不选 = 默认 skills, agents, mcp-http
     → 授权后返回 registered / re-authorized + 已加载计数
@@ -237,7 +237,7 @@ agents:
 
 ```text
 1) 登记一个包
-   /dspack add E:\Compile_Environment\deepseek-harness-workspace\dspack-loader\examples\acme-review
+   /dspack add E:\work\dspack-loader\examples\acme-review
 
 2) 确认状态
    /dspack status acme-review          → [ok]，diagnostics: none

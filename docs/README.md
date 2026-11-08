@@ -1,7 +1,7 @@
 # dspack 加载器文档
 
 `@local/dspack-loader` 是一个 DeepSeek Harness **Host 插件**（Bundle 里的一行），
-负责把按照 [`dspack/SPEC.md`](../../dspack/SPEC.md) 组织的目录（能力包）解释成
+负责把按照 [`SPEC.md`](../SPEC.md) 组织的目录（能力包）解释成
 DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加载模式、发现规则、
 支持什么、注册到 DSH 的哪个点、什么时候生效、怎么撤销、有什么限制**。
 
@@ -19,10 +19,13 @@ DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加�
 | [10-test-prompt.md](10-test-prompt.md) | 可直接粘贴的示例包端到端验收提示词 + 期望结果 |
 | [11-gaps.md](11-gaps.md) | **缺口与验证状态**：已完成的 A 类项、测试证据、刻意偏差、规范延期、仍需人工 GUI 验证的项 |
 | [12-panel.md](12-panel.md) | **Web GUI 侧边栏面板**：入口、面板字段、四个动作（详情/重扫/启用/禁用）、调用记录、数据协议、安全模型、生效方式、排错 |
+| [13-distribution.md](13-distribution.md) | **分发与安装**：tarball / 目录 / Git / npm 四条路线、改名清单、对方环境要求、验收与常见失败 |
 
 另见：
 
 - [../CHANGELOG.md](../CHANGELOG.md) —— 每个版本改了什么；
+- [../SPEC.md](../SPEC.md) —— dspack 能力包格式规范；
+- [../GLOSSARY.md](../GLOSSARY.md) —— 术语表；
 - [../tests/README.md](../tests/README.md) —— 自动化测试的覆盖范围与运行方式；
 - [../README.md](../README.md) / [../README.zh.md](../README.zh.md) —— 面向使用的入口。
 

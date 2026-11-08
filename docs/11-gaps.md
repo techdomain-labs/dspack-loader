@@ -1,12 +1,12 @@
 # 11 · 缺口与验证状态
 
 > 本文件跟踪**当前实现**相对规范
-> [`dspack/SPEC.md`](../../dspack/SPEC.md) 的缺口和验证证据，不是规范本身。
+> [`SPEC.md`](../SPEC.md) 的缺口和验证证据，不是规范本身。
 > 规范逐能力说明见 [docs/](README.md)，版本变更见
 > [../CHANGELOG.md](../CHANGELOG.md)。
 >
 > 基线：DSH **0.2.1-rc.5**（Desktop，profile `desktop`，Windows），
-> `@local/dspack-loader` **0.2.0**。
+> `@local/dspack-loader` **0.3.0**。
 
 ## 结论
 

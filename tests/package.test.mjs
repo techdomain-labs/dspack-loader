@@ -1,0 +1,32 @@
+/**
+ * Package metadata: the compatibility declaration and published entry points.
+ */
+
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import test from 'node:test'
+import { readJson } from './helpers.mjs'
+
+const packageRoot = path.resolve(import.meta.dirname, '..')
+
+test('package declares the DSH compatibility range', async () => {
+  const manifest = await readJson(path.join(packageRoot, 'package.json'))
+  assert.equal(manifest.engines.dsh, '^0.2.1-rc.5')
+  assert.match(manifest.engines.node, /^>=22\.8\.0$/)
+  assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
+})
+
+test('package exports the plugin, the gate and the icon', async () => {
+  const manifest = await readJson(path.join(packageRoot, 'package.json'))
+  assert.equal(manifest.exports['.'], './index.js')
+  assert.equal(manifest.exports['./gate'], './gate.js')
+  assert.equal(manifest.exports['./icon'], './icon.svg')
+  assert.ok(manifest.files.includes('CHANGELOG.md'))
+  assert.ok(manifest.files.includes('docs/*.md'))
+})
+
+test('npm test runs the suite in one process', async () => {
+  const manifest = await readJson(path.join(packageRoot, 'package.json'))
+  assert.match(manifest.scripts.test, /--test-isolation=none/)
+  assert.match(manifest.scripts.test, /tests\/\*\.test\.mjs/)
+})

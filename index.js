@@ -5,8 +5,7 @@
  * reconciles every registered dspack against its trust fingerprint, and
  * registers that pack's skills, MCP servers, agents, commands and hooks.
  *
- * Documented per capability in `docs/`; the recipe for a pack is
- * `../dspack/SPEC.md`.
+ * Documented per capability in `docs/`; the recipe for a pack is `SPEC.md`.
  *
  * @module @local/dspack-loader
  */
