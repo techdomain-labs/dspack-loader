@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "dspack 加载器",
+    "description": "加载 dspack 能力包：发现包目录中的 skills、MCP server、agents、commands 与 hooks，并注册到本 Harness。"
+  }
+}

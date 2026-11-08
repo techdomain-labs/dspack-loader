@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "dspack Loader",
+    "description": "Loads dspack capability packs: discovers skills, MCP servers, agents, commands and hooks in a pack directory and registers them in this Harness."
+  }
+}

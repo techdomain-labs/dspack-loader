@@ -1,0 +1,8 @@
+# dspack loader bundle layer: one Host row owns the whole loader.
+# It registers the dspack_* tools, the /dspack-* commands and, per registered
+# dspack, a skills provider, MCP client entries, agent presets, commands and
+# hook listeners.
+- insert:
+    - id: dspack-loader
+      name: '@local/dspack-loader'
+      config: {}
