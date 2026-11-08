@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "hooks": {
+    "tools/pre-execute": [
+      {
+        "matcher": "^(pwsh|bash)$",
+        "command": "node com.deepseek.dsh/hooks/pre-tool.mjs",
+        "timeoutSec": 5,
+        "onError": "deny"
+      }
+    ],
+    "session/created": [
+      {
+        "command": "node com.deepseek.dsh/hooks/session-start.mjs"
+      }
+    ]
+  }
+}

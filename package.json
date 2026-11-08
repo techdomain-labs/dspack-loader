@@ -1,6 +1,6 @@
 {
   "name": "@local/dspack-loader",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "dspack loader: discovers dspack capability packs and registers their skills, MCP servers, agents, commands and hooks in DeepSeek Harness.",
   "type": "module",
@@ -8,6 +8,7 @@
   "exports": {
     ".": "./index.js",
     "./gate": "./gate.js",
+    "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
@@ -19,14 +20,27 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md"
   ],
+  "scripts": {
+    "test": "node --test --test-isolation=none tests/*.test.mjs",
+    "test:isolated": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=22.8.0",
+    "dsh": "^0.2.1-rc.5"
+  },
   "peerDependencies": {
     "@deepseek-ai/dsh-mcp-client": "*"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
     }
   }
 }

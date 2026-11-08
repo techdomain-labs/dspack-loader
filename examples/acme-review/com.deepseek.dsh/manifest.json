@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "Acme Review",
+    "description": "Code review capabilities: a review skill, an echo MCP server, reviewer/fixer agents, a /review command and a pre-tool hook."
+  },
+  "trustFiles": ["./com.deepseek.dsh/hooks/pre-tool.mjs"]
+}

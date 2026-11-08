@@ -12,6 +12,7 @@
  */
 
 import { DspackManager } from './lib/loader.js'
+import { registerPanelRoute } from './lib/web.js'
 
 /** Cordis plugin name. */
 export const name = 'dspack-loader'
@@ -44,5 +45,13 @@ export async function apply(ctx, config = {}) {
   } catch (error) {
     ctx.logger?.error?.(`dspack: startup reconciliation failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
     throw error
+  }
+  // Optional: the panel exists only where the composition has a Web server.
+  // A composition without one, or an older host whose context lacks the
+  // optional-injection helper, must not take the loader down with it.
+  try {
+    registerPanelRoute(ctx, manager)
+  } catch (error) {
+    ctx.logger?.warn?.(`dspack: panel route unavailable: ${error instanceof Error ? error.message : String(error)}`)
   }
 }

@@ -1,61 +1,144 @@
 # @local/dspack-loader
 
-A DeepSeek Harness Host plugin that loads **dspack** capability packs — directory
-bundles described by [`dspack/SPEC.md`](../dspack/SPEC.md) — and registers their
-capabilities in the running Harness.
+> 中文版：[README.zh.md](README.zh.md)
 
-It is one plugin row (`dspack-loader`). Its own state lives in
-`$DSH_HOME/dspack/registry.json`; it does not install anything into the DSH
-profile and does not write to `dsh.profile.bundles`.
+Load **dspack** capability packs into DeepSeek Harness. A pack is a directory
+with a `plugin.json` plus any of `skills/`, `mcp.json`, and
+`com.deepseek.dsh/` (agents, commands, hooks). Registering one makes those
+capabilities available in chat, with no profile reinstall and no restart.
 
-## Registered surface
+- **What it is:** one Host plugin row, `dspack-loader`.
+- **What it is not:** it does not copy anything into the DSH profile. Its own
+  state is `$DSH_HOME/dspack/registry.json`.
+- **Who can change trust:** only you. The model has read/delegate tools, not
+  add/remove/authorize.
+- **In the Web GUI:** a **dspack-loader** row in the left sidebar (next to the
+  schedule and SSH views) opens a panel that lists every registered pack —
+  status, path, grants, loaded counts, diagnostics — and runs **details /
+  rescan / enable / disable / add / remove** on it. Adding opens a two-step
+  dialog (check the directory, tick the capabilities), removing asks for
+  confirmation, and each call's result lands in its own framed record in the
+  call log. See [docs/12-panel.md](docs/12-panel.md).
 
-| Kind | Name | Purpose |
+## Quick start
+
+```text
+1. Register a pack (absolute path):
+   /dspack add E:\work\packs\acme-review
+
+   A dialog lists the skills, MCP servers, agents, commands and hooks that
+   would load, and asks which capabilities to grant.
+
+2. See what is loaded:
+   /dspack list
+   /dspack status acme-review
+
+3. Use it:
+   "use acme-triage to explain this test failure"        ← skill
+   "call the acme-review echo tool with hello"          ← MCP tool
+   "let acme-review/fixer fix the README"               ← agent (child session)
+   /review src/app.ts                                   ← command from the pack
+```
+
+No pack handy? [`examples/acme-review`](examples/acme-review/README.md) is a
+complete working example.
+
+## Commands
+
+Everything is reachable through `/dspack`; the short forms are conveniences.
+Commands use **hyphens**; the model's tools use **underscores**.
+
+| Command | What it does |
+|---|---|
+| `/dspack` or `/dspack list` | Registered packs, status, grants, loaded counts, diagnostics |
+| `/dspack status <packId>` | One pack: trust fingerprint, drift, MCP servers, agents, diagnostics |
+| `/dspack add <absolute path>` | Inspect → trust dialog → register and load (re-add to re-authorize) |
+| `/dspack rescan [packId]` | Re-read one pack, or all packs, from disk |
+| `/dspack enable <packId>` | Load a disabled pack again; grants and fingerprint are kept |
+| `/dspack disable <packId>` | Unload every capability but keep the record and grants |
+| `/dspack remove <packId>` | Confirm, unload and delete the record |
+| `/dspack delegate <packId>/<name> <prompt>` | Run a pack agent as a child session from the composer |
+| `/dspack help` | The same reference inside the session |
+
+Short forms: `/dspack-list`, `/dspack-status`, `/dspack-add`, `/dspack-rescan`,
+`/dspack-enable`, `/dspack-disable`, `/dspack-remove`, `/dspack-delegate`.
+
+Finding the two placeholders:
+
+```text
+/dspack list                → acme-review          ← <packId>
+/dspack status acme-review  → agents:
+                                - fixer (subagent)  ← <name>; full ref acme-review/fixer
+                                - reviewer (session)
+```
+
+Both kinds of agent can be delegated; `expose: session` additionally lets you
+pick that agent as the session mode for a new conversation.
+
+## What a pack can add
+
+| Pack directory | You get | How to use |
 |---|---|---|
-| Tool | `dspack_list` | Registered packs, status, capability flags, diagnostics |
-| Tool | `dspack_status` | One pack in detail, including fingerprint drift |
-| Tool | `dspack_rescan` | Re-read one pack or every pack from disk |
-| Tool | `dspack_delegate` | Run a dspack agent as a child session |
-| Command | `/dspack-add <path>` | Inspect, ask for trust, register and load |
-| Command | `/dspack-remove <packId>` | Confirm, unload and forget |
-| Command | `/dspack-list` | Text listing |
-| Command | `/dspack-rescan [packId]` | Text re-scan |
+| `skills/<name>/SKILL.md` | Skills in the profile-wide catalog | Ask the model, or let it pick the skill |
+| `mcp.json` | MCP tools named `mcp__<packId>__<server>__<tool>` | Ask the model to call the tool |
+| `com.deepseek.dsh/agents/*.agent.md` | Session modes and/or delegable agents | Pick a mode, or `dspack_delegate` / `/dspack delegate` |
+| `com.deepseek.dsh/commands/*.md` | Slash commands such as `/review` | Type the command |
+| `com.deepseek.dsh/hooks/hooks.json` | Tool and session hooks (subprocesses) | Automatic on the declared events |
 
-The model has no add/remove/trust entry point: trust can only be granted by a
-human through the `/dspack-add` question.
+MCP over stdio and hooks are powerful, so they are **off by default** in the
+trust dialog. HTTP MCP is on by default; skills and agents are too.
 
-## Capabilities
+## Everyday workflows
 
-| Capability | Registration | Notes |
-|---|---|---|
-| skills | one `skills.registerProvider` per pack, `name = dspack:<packId>`, rank 300 | `list()` re-scans every time and reports `complete: false`; `get()` re-reads `SKILL.md` |
-| MCP | one `dsh-mcp-client` Loader entry per server | `serverName = <packId>__<name>`; `sse` is reported and skipped; HTTP and stdio are authorized separately |
-| agents | `expose: session` → Agent Preset `<packId>.<name>`; `expose: subagent` → nothing visible, injected on `agent/created` | the session preset is the standard composition minus delegation and plugin-manager rows |
-| commands | `commands.register` | renders `$ARGUMENTS`/`$1`…`$9`/`$$` and appends a new user turn |
-| hooks | event listeners + `subprocess.spawn` | `tools/pre-execute`, `tools/post-execute`, `tools/result`, `session/created`, `agent/created`, `agent/turn-stopping` |
+### Use the pack from chat
 
-Tool lists on agents use the abstract vocabulary of the specification (`fs`,
-`fs_search`, `shell`, `jobs`, `schedule`, `skill`, `goal`, `todo`, `ask_user`,
-`web`, `present`, `mcp`).
+The model sees `dspack_list`, `dspack_status`, `dspack_rescan` and (when agents
+exist) `dspack_delegate`. Say what you want; it can inspect and delegate:
 
-## Trust and reconciliation
+```text
+"what dspack packs are loaded?"                 → dspack_list
+"show me acme-review's status"                  → dspack_status
+"rescan acme-review"                            → dspack_rescan
+"have acme-review/fixer check README spelling"  → dspack_delegate
+```
 
-- `$DSH_HOME/dspack/registry.json` holds one record per pack: path, enabled
-  flag, authorized capabilities, and `trust.fingerprint` plus per-file digests.
-- At startup every record is stat'ed, parsed and fingerprint-compared. A
-  matching fingerprint loads everything authorized; a mismatch marks the pack
-  `needs-review`, disables MCP and hooks, and still loads skills, agents and
-  commands (the content surface).
-- There is no file watcher: runtime edits take effect through `dspack_rescan`
-  or `/dspack-rescan`.
-- `/dspack-add` on an existing pack re-asks for capabilities and re-records the
-  fingerprint, which is how a `needs-review` pack is cleared.
-- A corrupt registry is moved to `registry.json.corrupt-<timestamp>` and the
-  loader starts empty; the failure is reported by `dspack_list`.
+### Update a pack
+
+| You changed | Do this |
+|---|---|
+| Skill bodies under `skills/**` | Nothing: the catalog is re-read on the next model step |
+| `mcp.json`, agents, commands, hooks, manifest | `/dspack rescan <packId>` |
+| Anything in the trust fingerprint | `/dspack add <same path>` to review the diff and re-authorize |
+
+Changing an execution file (MCP config, hooks, agents, commands, manifest) makes
+the pack `needs-review`: its MCP servers and hooks stay unloaded until you
+re-authorize it with `/dspack add`. Skills, agents and commands that are already
+authorized keep working meanwhile.
+
+### Temporarily turn a pack off
+
+```text
+/dspack disable acme-review     → unloads everything, keeps the record and grants
+/dspack enable acme-review      → loads it again
+/dspack remove acme-review      → unloads and deletes the record
+```
+
+`disable` is for "not right now". `remove` is for "forget this pack".
+
+### See why something did not load
+
+```text
+/dspack status acme-review
+```
+
+The diagnostics at the bottom name the code and the file, for example
+`capability.conflict` (a later pack declared the same skill or command),
+`trust.needs-review` (fingerprint drift), `pack.id-conflict`, `hook.invalid`,
+`mcp.transport-unsupported`. `dspack_list` shows the same codes to the model.
 
 ## Configuration
 
-The row config is optional:
+The plugin row works with no configuration. To move the registry:
 
 ```yaml
 - id: dspack-loader
@@ -65,41 +148,38 @@ The row config is optional:
     dshHome: 'C:/Users/me/.dsh'                   # default: $DSH_HOME, else ~/.dsh
 ```
 
-## Implementation notes and deviations
+## Requirements
 
-- The plugin imports exactly one Harness package at runtime: `@deepseek-ai/dsh-mcp-client`,
-  declared as a peer so a linked workspace install resolves it through the
-  profile's module interception. Everything else goes through `ctx.skills`,
-  `ctx.tools`, `ctx.commands`, `ctx.agentPresets`, `ctx.subagents`,
-  `ctx.userQuestions` and `ctx.subprocess`.
-- Each MCP server is a child plugin fiber: `ctx.plugin(McpClient, config)`,
-  exactly as §7 specifies and the ACP adapter does. Mounting it as a Loader
-  entry instead would leave an unmanaged entry behind and force a restart
-  before the plugin could be toggled.
-- A session preset with a declared `tools` list ends with a `dspack-gate` row
-  that mounts this same package with `{ gate: { allow } }`. That instance only
-  restricts inherited tools, so a declared tool list is honoured without
-  hiding the preset's own tool rows. Its deny set is recomputed on
-  `tools/change`, because global tools registered after preset activation
-  (this loader's own `dspack_*` surface, other packs' MCP tools) would
-  otherwise leak in.
-- `expose: subagent` children inherit the parent composition; the loader
-  reserves the child id, then on `agent/created` adds the agent body as a
-  prompt section and restricts inherited tools to the resolved allow list. A
-  restriction never filters a scope's own layer, and this Harness installs the
-  delegation tools into each agent's own layer — so the child additionally gets
-  a `tools.guard` that denies `subagent`, `subagent_fork`, `workflow` and
-  `dspack_delegate`.
-- Hook `session/created` has no start-source fact in this Harness version, so
-  that envelope carries no `source`; `agent/created` does.
-- `agent/turn-stopping` carries `turn` only (no `step`).
-- Hook commands run through `ctx.subprocess.spawn` with `pwsh -NoProfile
-  -NonInteractive -Command <command>` on Windows and `bash -c <command>`
-  elsewhere. A Desktop launch often has no `pwsh` on PATH, so the loader
-  resolves the executable the way `dsh-tool-pwsh` does (PowerShell 7 install,
-  PATH entry, then Windows PowerShell 5.1) before spawning.
-- Skills/agents/commands on a `needs-review` pack still load, matching §6.4 of
-  the specification.
-- The fingerprint covers `plugin.json`, `mcp.json`, `com.deepseek.dsh/manifest.json`,
-  every file under `com.deepseek.dsh/`, and `manifest.trustFiles` — never
-  `skills/`, so editing skill bodies does not invalidate trust.
+- DeepSeek Harness `^0.2.1-rc.5` (declared as `engines.dsh`; DSH refuses to
+  activate the row on an incompatible version instead of failing at runtime).
+- Node.js 22.8 or newer (for the test runner flags).
+- Windows or a POSIX host. Hook commands run through `pwsh` on Windows and
+  `bash -c` elsewhere.
+
+Upgrading the loader: replace the plugin directory, then disable/enable the row
+(or restart DSH), and confirm with `/dspack list`. A pack whose fingerprint
+changed shows `needs-review` until it is re-added; nothing is lost.
+
+## Documentation
+
+| Doc | Contents |
+|---|---|
+| [docs/README.md](docs/README.md) | Documentation index and one-minute model |
+| [docs/01-architecture.md](docs/01-architecture.md) | Where the loader sits, lifecycle, registration points |
+| [docs/02-skills.md](docs/02-skills.md) · [03-mcp.md](docs/03-mcp.md) · [04-agents.md](docs/04-agents.md) · [05-commands.md](docs/05-commands.md) · [06-hooks.md](docs/06-hooks.md) | One capability per document |
+| [docs/07-trust-and-registry.md](docs/07-trust-and-registry.md) | Records, fingerprints, reconciliation, `needs-review`, upgrade steps |
+| [docs/08-surface.md](docs/08-surface.md) | Every command and tool, worked examples, output visibility |
+| [docs/09-troubleshooting.md](docs/09-troubleshooting.md) | “I cannot see the skill / the command / my hook” and similar |
+| [docs/10-test-prompt.md](docs/10-test-prompt.md) | Copy-paste end-to-end acceptance prompt for the sample pack |
+| [docs/11-gaps.md](docs/11-gaps.md) | Known gaps, fixes, and what is covered by automated tests |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+
+## Tests
+
+```bash
+npm test
+```
+
+The suite runs under plain Node with a fake host context; it does not need a
+running Harness. See [tests/README.md](tests/README.md) for coverage and how to
+add a case.
