@@ -66,6 +66,19 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 发版流程：改版本 → `npm test` → `npm pack` → 提交 → `git tag vX.Y.Z` →
 `git push --tags` → 把 tgz 传到 GitHub Release，作为连不上 GitHub 时的离线安装源。
 
+### 让插件出现在插件市场
+
+两个市场都是**登记制**，不会自动抓 GitHub 仓库：
+
+| 市场 | 数据来源 | 怎么收录 |
+|---|---|---|
+| `dshmarket`（第三方，本机已装） | [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 生成的 `plugins.json`（<https://awesome-dsh-plugin.com/plugins.json>） | 向该仓库提 PR：在 `data/plugins/` 下加**一个 YAML** 文件，站点与 README 自动重建；再给插件仓库加 `dsh-plugin` topic |
+| DSH 官方 **Discover**（`dsh-plugin-market`，实验包） | 索引 JSON（format 1）：每个条目带 `source`，为 npm 的 `name@version` 或钉死 commit 的 `git+https` | 发布到 npm 后由某个索引收录；或在 **Plugins → Discover → Index sources** 里填索引地址（例如 `cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json`） |
+
+只发 GitHub、不发 npm、也不提交收录时，**两个市场都搜不到**——用户只能像 README 那样
+用 `github:techdomain-labs/dspack-loader#vX.Y.Z` 直装。想被搜到就走上面任一条：
+提 PR 到 `awesome-dsh-plugin`（成本最低），或发布 npm 并把条目写进某个索引。
+
 ### Desktop 和 CLI 的区别
 
 - **Desktop**：用侧栏**插件**页的「添加插件」。`desktop` profile 由 Desktop

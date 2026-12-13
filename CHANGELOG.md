@@ -4,7 +4,34 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [待发布]
+
+### 文档
+
+- **新增 [AGENTS.md](AGENTS.md)**：给后续贡献者（人和 agent）的提交约定——改了什么
+  必须同步哪篇文档（文档地图）、每次行为变更都要进 `CHANGELOG.md` 的「待发布」、
+  行为改动必须带测试、在 `Develop` 上提交、发版打 tag。README（中英）与
+  [docs/README.md](docs/README.md) 的索引都已链接到它。
+
 ## [0.4.0] - 2026-12-13
+
+**首个公开发布**（GitHub `techdomain-labs/dspack-loader`，tag `v0.4.0`），同时
+适配 DSH `0.3.0-rc.1`。
+
+### 新增
+
+- **命令输出弹窗**：`/dspack…`（含八个短形式与 `help`）跑完后，结果不再只在转录
+  末尾显示——浏览器半边把它作为 `conversation.input.overlay` 的一条，浮在 composer
+  卡片上沿，和 `/` 命令菜单同一个位置。数据来自客户端事件 `command/executed`
+  （`ctx.on`），只在敲命令的那个标签页触发；`Esc`、点击弹窗外部、右上角 `×` 关闭，
+  下一条 `/dspack` 命令替换上一条。宿主侧零改动，转录里的命令行记录照旧保留。见
+  [docs/08-surface.md](docs/08-surface.md#输出可见性为什么有时执行了却看不到)。
+- **`dspack_status` 列全五类能力**：`dspack_status` / `/dspack status` / 面板详情的
+  正文过去只列 MCP servers 与 agents，skills、commands、hooks 只在计数里出现。
+  现在按 `loaded:` 的顺序逐段列出 skills、MCP servers、agents、commands、hooks
+  （hooks 带 matcher 时一并写出），再接 manifest 与诊断；面板的详情卡片也改为
+  按内容展开，不再套 180px 的内部滚动条。见
+  [docs/12-panel.md](docs/12-panel.md#调用记录)。
 
 ### 适配 DSH 0.3.0-rc.1
 
@@ -37,23 +64,13 @@ DSH 从 `0.2.1-rc.5` 升到 `0.3.0-rc.1` 后本插件**整包被跳过**：插�
   `conversation.input.overlay` / `sidebar.panellist` / `main` 槽位、`command/executed`
   事件、`window.__ModuleLoader__` 协议。
 
-## [未发布]
-
 ### 变更
 
-- **面板「详情」列全五类能力**：`dspack_status` / `/dspack status` / 面板详情的
-  正文过去只列 MCP servers 与 agents，skills、commands、hooks 只在计数里出现。
-  现在按 `loaded:` 的顺序逐段列出 skills、MCP servers、agents、commands、hooks
-  （hooks 带 matcher 时一并写出），再接 manifest 与诊断；面板的详情卡片也改为
-  按内容展开，不再套 180px 的内部滚动条。见
-  [docs/12-panel.md](docs/12-panel.md#调用记录)。
-- **命令输出改成输入框上方的弹窗**：`/dspack…`（含八个短形式与 `help`）跑完后，
-  结果不再只在转录末尾显示——浏览器半边把它作为 `conversation.input.overlay`
-  的一条，浮在 composer 卡片上沿，和 `/` 命令菜单同一个位置。数据来自客户端事件
-  `command/executed`（`ctx.on`），只在敲命令的那个标签页触发；`Esc`、点击弹窗外部、
-  右上角 `×` 关闭，下一条 `/dspack` 命令替换上一条。宿主侧零改动，转录里的命令行
-  记录照旧保留（弹窗是“立刻看见”，转录是“事后可查”）。见
-  [docs/08-surface.md](docs/08-surface.md#输出可见性为什么有时执行了却看不到)。
+- **安装方式与仓库元信息**：`repository` / `homepage` / `bugs` 指向
+  `github.com/techdomain-labs/dspack-loader`；README（中英）新增「从 Git 安装」
+  完整流程——前置条件、`github:techdomain-labs/dspack-loader#v0.4.0` 的两种安装入口、
+  成功判据、其他来源、升级/卸载对照与安装失败对照；补 CI 与 MIT 徽章。
+- **开发分支改为 `Develop`**：删除 `main`，CI 只在 `Develop` 的推送与 PR 上触发。
 - **包名改为 `@techdomain-ai/dspack-loader`**（原 `@local/dspack-loader`）。
   模块身份随包名一起改：`cordis.patch.yml` 的 patch 行、`lib/agents.js` 的
   `LOADER_PACKAGE`（`/gate` 子路径）、`lib/client.js` 的模块 id / `STYLE_ID` /
@@ -71,10 +88,6 @@ DSH 从 `0.2.1-rc.5` 升到 `0.3.0-rc.1` 后本插件**整包被跳过**：插�
 
 ### 文档
 
-- **新增 [AGENTS.md](AGENTS.md)**：给后续贡献者（人和 agent）的提交约定——改了什么
-  必须同步哪篇文档（文档地图）、每次行为变更都要进 `CHANGELOG.md` 的「未发布」、
-  行为改动必须带测试、在 `Develop` 上提交、发版打 tag。README（中英）与
-  [docs/README.md](docs/README.md) 的索引都已链接到它。
 - **仓库整理为独立项目根**（目录仍是 `dspack-loader/`）：仓库自带 `SPEC.md` /
   `GLOSSARY.md` / `docs/`，不再依赖上级工作区；原先放在工作区根的两份重复稿
   （旧版 `SPEC.md`、`GLOSSARY.md`）已删除。
