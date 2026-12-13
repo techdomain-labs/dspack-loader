@@ -44,10 +44,10 @@ reproduced.
 
 ```text
 # Desktop — Plugins → Add plugin, paste:
-github:techdomain-labs/dspack-loader#v0.4.0
+github:techdomain-labs/dspack-loader#v0.4.1
 
 # From a terminal (web / headless / sdk profiles):
-dsh plugin add github:techdomain-labs/dspack-loader#v0.4.0
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.1
 # when it is not the default profile: dsh plugin --profile <name> add …
 ```
 
@@ -74,7 +74,7 @@ result: the loader is the shell, not a pack. Register one in
 |---|---|
 | a checkout on disk | its **absolute** directory (`dsh plugin add E:\path\dspack-loader`) |
 | a tarball from `npm pack` | the absolute `*.tgz` path |
-| a published package | `@techdomain-ai/dspack-loader@0.4.0` |
+| a published package | `@techdomain-ai/dspack-loader@0.4.1` |
 
 A linked directory is live-edited in place, so it cannot be moved afterwards; a
 tarball or npm install is a copy. See

@@ -4,7 +4,10 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
-## [待发布]
+## [0.4.1] - 2026-12-13
+
+文档与贡献约定；运行期行为无变化，安装方式仍为
+`github:techdomain-labs/dspack-loader#v0.4.1`。
 
 ### 文档
 
@@ -12,6 +15,11 @@
   必须同步哪篇文档（文档地图）、每次行为变更都要进 `CHANGELOG.md` 的「待发布」、
   行为改动必须带测试、在 `Develop` 上提交、发版打 tag。README（中英）与
   [docs/README.md](docs/README.md) 的索引都已链接到它。
+- **[docs/13-distribution.md](docs/13-distribution.md) 新增「让插件出现在插件市场」**：
+  `dshmarket` 与 DSH 官方 Discover 都是登记制（前者由 `awesome-dsh-plugin` 的 PR
+  收录，后者读索引 JSON 或 npm 条目），只发 GitHub 仓库不会被搜到。
+- **CHANGELOG 按已发布的 tag 重整**：`v0.4.0` 段落补全了该 tag 实际包含的内容
+  （命令输出弹窗、`dspack_status` 明细、安装教程），这些此前被错放在「未发布」。
 
 ## [0.4.0] - 2026-12-13
 

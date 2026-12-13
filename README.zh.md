@@ -40,10 +40,10 @@ hooks）。登记之后，包里的能力直接出现在对话里，不需要重
 
 ```text
 # Desktop：左侧栏「插件」→「添加插件」，填：
-github:techdomain-labs/dspack-loader#v0.4.0
+github:techdomain-labs/dspack-loader#v0.4.1
 
 # 终端里（web / headless / sdk 等非 desktop profile）：
-dsh plugin add github:techdomain-labs/dspack-loader#v0.4.0
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.1
 # 不是默认 profile 时：dsh plugin --profile <name> add …
 ```
 
@@ -68,7 +68,7 @@ dsh plugin add github:techdomain-labs/dspack-loader#v0.4.0
 |---|---|
 | 磁盘上的源码目录 | 它的**绝对路径**（`dsh plugin add E:\path\dspack-loader`） |
 | `npm pack` 出的 tgz | tgz 的绝对路径 |
-| 已发布的包 | `@techdomain-ai/dspack-loader@0.4.0` |
+| 已发布的包 | `@techdomain-ai/dspack-loader@0.4.1` |
 
 目录安装是 `link:`：源目录被移动或删除后插件会加载失败；tgz / npm 装的是副本。
 四条路线的取舍、发版清单和失败对照表见

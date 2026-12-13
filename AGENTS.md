@@ -5,7 +5,7 @@
 ## 提交前必须做的事
 
 1. **改了什么，就更新描述它的文档**（对照下面的「文档地图」）。README 与 README.zh 是成对文件，两边都要改；`docs/*.md` 是中文技术文档，改动要落到对应的那一篇。
-2. **在 `CHANGELOG.md` 的 `## [待发布]` 里加一条**，写可观察的行为变化与原因，而不是“修了点东西”。发版时把该段整体改成 `## [X.Y.Z] - YYYY-MM-DD`，并打同名 tag。
+2. **在 `CHANGELOG.md` 最上方新增 `## [待发布]` 段并写一条**，写可观察的行为变化与原因，而不是“修了点东西”。发版时把该段整体改成 `## [X.Y.Z] - YYYY-MM-DD`，改 `package.json` 的 `version`，打同名 tag 并推送；发完就没有「待发布」段，直到下一次变更。
 3. **跑测试**：`npm test`。纯 Node，无依赖，不需要安装。行为改动必须带测试；动了 `lib/client.js` 就必须同步 `tests/client.test.mjs`。
 4. 在 `Develop` 上提交并 `git push`。
 
@@ -48,6 +48,6 @@ npm test                              # 全量
 node --test tests/loader.test.mjs     # 单个文件
 git push                              # 推 Develop
 
-# 发版
+# 发版：改 package.json 的 version，把 CHANGELOG 的「待发布」改成同版本，再打 tag
 git tag -a vX.Y.Z -m "dspack-loader X.Y.Z" && git push origin --tags
 ```
