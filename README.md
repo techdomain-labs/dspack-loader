@@ -2,6 +2,9 @@
 
 > 中文版：[README.zh.md](README.zh.md)
 
+[![test](https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml/badge.svg)](https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Load **dspack** capability packs into DeepSeek Harness. A pack is a directory
 with a `plugin.json` plus any of `skills/`, `mcp.json`, and
 `com.deepseek.dsh/` (agents, commands, hooks). Registering one makes those
@@ -22,26 +25,74 @@ capabilities available in chat, with no profile reinstall and no restart.
 
 ## Install
 
-DeepSeek Harness `^0.3.0-rc.1`, plus Git for a repository install. From
-GitHub, pin a release tag (`<owner>` is the repository owner):
+### What you need
+
+| Requirement | Notes |
+|---|---|
+| DeepSeek Harness | `0.3.0-rc.1` or newer — declared as `engines.dsh: ^0.3.0-rc.1`; DSH refuses the row on an incompatible version instead of failing at runtime |
+| Git install only | `git` on `PATH` and network access to the repository host |
+| Node.js | not required separately: the plugin runs on the Node DSH ships. 22.8+ is only the test-runner floor |
+| OS | Windows or POSIX. Hook commands run through `pwsh` on Windows and `bash -c` elsewhere |
+
+There is **no build step**: `lib/client.js` is a prebuilt browser module, so a
+Git install needs no `prepare` script and no pnpm build approval.
+
+### From GitHub (recommended)
+
+Always pin a release tag — `#Develop` is whatever HEAD happens to be, and cannot be
+reproduced.
 
 ```text
-# DSH → Plugins → Add plugin, enter:
-github:<owner>/dspack-loader#v0.3.0
+# Desktop — Plugins → Add plugin, paste:
+github:techdomain-labs/dspack-loader#v0.4.0
 
-# for a non-desktop profile, from a terminal:
-dsh plugin add github:<owner>/dspack-loader#v0.3.0
+# From a terminal (web / headless / sdk profiles):
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.0
+# when it is not the default profile: dsh plugin --profile <name> add …
 ```
 
-A local directory or a `npm pack` tarball works the same way: point the same
-dialog at its absolute path. Restart DSH after installing — the loader
-registers itself at startup. It is only the shell: `/dspack list` stays empty
-until you register a pack with `/dspack add <absolute path>`.
+`dsh plugin add` accepts the same specs the Desktop dialog does: a Git address
+(`github:owner/repo#ref`, `git+https://…#ref`, `https://github.com/owner/repo#ref`),
+an absolute local directory, a `*.tgz`, or a registry name.
 
-The loader runs inside the Host process and may start MCP servers and hook
-commands, so install it only from sources you trust and prefer a pinned tag.
-See [docs/13-distribution.md](docs/13-distribution.md) for every route,
-upgrade rules and troubleshooting.
+**Restart DSH afterwards**, then refresh the page: the Host half loads at
+startup. Success looks like three things:
+
+```text
+1. Plugins page            → the row `dspack-loader` exists and is enabled
+2. Left sidebar            → a `dspack-loader` entry next to schedule / SSH
+3. In a session            → /dspack help returns the command reference
+```
+
+`/dspack list` printing `dspack · 0 registered packs` is the expected first
+result: the loader is the shell, not a pack. Register one in
+[Quick start](#quick-start).
+
+### Other routes
+
+| You have | Point the same dialog / `dsh plugin add` at |
+|---|---|
+| a checkout on disk | its **absolute** directory (`dsh plugin add E:\path\dspack-loader`) |
+| a tarball from `npm pack` | the absolute `*.tgz` path |
+| a published package | `@techdomain-ai/dspack-loader@0.4.0` |
+
+A linked directory is live-edited in place, so it cannot be moved afterwards; a
+tarball or npm install is a copy. See
+[docs/13-distribution.md](docs/13-distribution.md) for every route, the release
+checklist and the failure table.
+
+> **Trust:** the loader runs inside the Host process and may start MCP servers
+> and hook subprocesses. Install it from a source you trust, and prefer a pinned
+> tag over a branch.
+
+If the install does not show up:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| no `dspack-loader` row on the Plugins page | the Host half loads at startup only | restart DSH, then refresh the page |
+| install refused with `incompatible-version` | DSH older than `^0.3.0-rc.1` | upgrade DSH, or use the exact-version exemption in [docs/13-distribution.md](docs/13-distribution.md) |
+| the Git install times out | no `git`, or the host is unreachable | install Git, or use the release tarball instead |
+| `/dspack list` stays empty | the loader is installed, no pack is registered yet | `/dspack add <absolute pack path>` |
 
 ## Quick start
 
@@ -182,9 +233,19 @@ The plugin row works with no configuration. To move the registry:
 - Windows or a POSIX host. Hook commands run through `pwsh` on Windows and
   `bash -c` elsewhere.
 
-Upgrading the loader: install the new tag (or replace a linked directory),
-restart DSH, and confirm with `/dspack list`. A pack whose fingerprint changed
-shows `needs-review` until it is re-added; nothing is lost.
+### Upgrade and uninstall
+
+| Installed as | Upgrade | Uninstall |
+|---|---|---|
+| Git tag | install the new tag (`github:techdomain-labs/dspack-loader#vX.Y.Z`), restart DSH | remove the row on the **Plugins** page; for a CLI profile also drop the entry from `dsh.profile.bundles` |
+| Linked directory | edit the directory, restart DSH or toggle the row | remove the row; the directory stays |
+| Tarball / npm | uninstall, then install the new version | remove the row |
+
+Upgrading the loader never clears `$DSH_HOME/dspack/registry.json`: registered
+packs stay, and those whose fingerprint did not change stay `ok`. A pack whose
+fingerprint changed (or that a new loader version computes differently) shows
+`needs-review` until `/dspack add <path>` re-authorizes it — the record and its
+grants are kept, nothing is lost.
 
 ## Documentation
 

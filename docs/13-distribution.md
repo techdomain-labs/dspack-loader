@@ -47,8 +47,8 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 |---|---|---|---|---|
 | 本地目录 | 整个 `dspack-loader/` 文件夹（zip 即可） | 插件页填目录**绝对路径**；或 `dsh plugin add E:\path\dspack-loader` | 同一台机器、内网、要边改边用 | pnpm 记 `link:`，**源目录不能移动/删除**；升级 = 改源目录 + 重启/开关插件行 |
 | 压缩包 | `npm pack` 生成的 `*.tgz` | 插件页填 tgz **绝对路径**；或 `dsh plugin add E:\path\xxx.tgz` | 单文件、版本固定、最省心 | 装的是**副本**；升级 = 卸载后重装；兼容性检查在安装**之后**，失败会回滚 |
-| Git | 仓库地址 + tag | `dsh plugin add github:<you>/<repo>#v0.3.0` 或插件页填同一 spec | 公开/内网 Git，想留版本历史 | 需要 Git 与 Git 主机连通；仓库若有 `prepare` 构建脚本会被 pnpm 拦（**本包不需要构建**） |
-| npm | 发布后的 `包名@版本` | `dsh plugin add <包名>@0.3.0` 或插件页 | 多人、长期、要 semver | 先按 §3 确认 scope 归你 |
+| Git | 仓库地址 + tag | `dsh plugin add github:techdomain-labs/dspack-loader#v0.4.0` 或插件页填同一 spec | 公开/内网 Git，想留版本历史 | 需要 Git 与 Git 主机连通；仓库若有 `prepare` 构建脚本会被 pnpm 拦（**本包不需要构建**） |
+| npm | 发布后的 `包名@版本` | `dsh plugin add <包名>@0.4.0` 或插件页 | 多人、长期、要 semver | 先按 §3 确认 scope 归你 |
 
 ### 在 GitHub 上开源
 
@@ -57,7 +57,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 - 仓库根必须有 `package.json`、`cordis.patch.yml`；`lib/client.js` 也要提交
   （浏览器半边是预构建产物，不是构建生成物）。
 - `.gitignore` 不要忽略 `tests/`——测试要跟着仓库走，CI 才有东西可跑。
-- 打 tag（例如 `v0.3.0`），让别人 pin：`github:<owner>/dspack-loader#v0.3.0`。
+- 打 tag（例如 `v0.4.0`），让别人 pin：`github:techdomain-labs/dspack-loader#v0.4.0`。
   不打 tag 装的是默认分支 HEAD，不可复现。
 - `package.json` 补 `license` / `repository` / `homepage`，仓库里放 `LICENSE`。
   公开仓库没有许可证 = 保留所有权利，**不是开源**。
@@ -85,7 +85,8 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 自己的时候，GitHub / 目录 / tarball 三条路线照常可用，只是 npm 这条走不通。
 `private` 已经去掉；如果担心误发，可以加回来。
 
-发布前还得把 `repository` / `homepage` / `bugs` 换掉——现在仍是 `OWNER/...` 占位。
+`repository` / `homepage` / `bugs` 已指向 `github.com/techdomain-labs/dspack-loader`；
+仓库换了地址时这三处要一起改。
 
 以后再改名会牵动模块身份，**必须一起改**，否则插件装上了也加载不起来：
 
@@ -98,18 +99,18 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 | 文档 | README / docs 里的包名与安装 spec | 只是误导 |
 
 一个更省事的替代：**不改名，用别名安装**。对方 profile 里写
-`"@techdomain-ai/dspack-loader": "npm:<你的包名>@0.3.0"`（`dsh plugin add` 的 spec 解析
+`"@techdomain-ai/dspack-loader": "npm:<你的包名>@0.4.0"`（`dsh plugin add` 的 spec 解析
 按注册表包名走，别名需要手工改 profile 的 `package.json` 再 `pnpm install`），
 安装名仍是 `@techdomain-ai/dspack-loader`，patch 行天然对得上；`./gate` 子路径导出也随
 别名解析，所以 preset 里的 gate 行同样有效。多人长期用还是建议正经改名。
 
 ## 4. 对方需要什么
 
-- **DSH 版本**：满足 `engines.dsh: ^0.2.1-rc.5`。不满足时安装被拒
+- **DSH 版本**：满足 `engines.dsh: ^0.3.0-rc.1`。不满足时安装被拒
   （`incompatible-version`），可以：
 
   ```text
-  dsh plugin --profile <name> allow-version @techdomain-ai/dspack-loader@0.3.0 \
+  dsh plugin --profile <name> allow-version @techdomain-ai/dspack-loader@0.4.0 \
       --dsh-version <对方精确版本> --accept-risk
   ```
 
@@ -130,7 +131,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 **建议的发送清单：**
 
 ```text
-dspack-loader-0.3.0.tgz          ← npm pack 产物（或整个目录）
+dspack-loader-0.4.0.tgz          ← npm pack 产物（或整个目录）
 安装说明.md                       ← 接收者视角的一页说明
 acme-review/                     ← 可选：让对面第一次就有包可登记
 ```
@@ -196,16 +197,16 @@ npm test
 npm pack --pack-destination ..\dist
 ```
 
-产物：`dist/local-dspack-loader-0.3.0.tgz`（scoped 包会去掉 scope 前缀）。
+产物：`dist/techdomain-ai-dspack-loader-0.4.0.tgz`（scoped 包会把 `@scope/` 换成 `scope-`）。
 把 tgz、示例包和一份接收者说明压成一个 zip，就是可以直接发出去的分发包。
 
 GitHub 开源时，tag 之后再把 tgz 传上去，作为离线安装源（也能兜住连不上
 GitHub 的网络）：
 
 ```powershell
-git tag v0.3.0
+git tag v0.4.0
 git push --tags
-gh release create v0.3.0 ..\dist\local-dspack-loader-0.3.0.tgz --title v0.3.0
+gh release create v0.4.0 ..\dist\techdomain-ai-dspack-loader-0.4.0.tgz --title v0.4.0
 ```
 
 没有 `gh` 也行：在 GitHub 页面新建 Release，把 tgz 拖进去。

@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/dspack-loader.git"
+    "url": "git+https://github.com/techdomain-labs/dspack-loader.git"
   },
-  "homepage": "https://github.com/OWNER/dspack-loader#readme",
+  "homepage": "https://github.com/techdomain-labs/dspack-loader#readme",
   "bugs": {
-    "url": "https://github.com/OWNER/dspack-loader/issues"
+    "url": "https://github.com/techdomain-labs/dspack-loader/issues"
   },
   "keywords": [
     "deepseek",

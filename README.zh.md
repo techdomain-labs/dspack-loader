@@ -3,6 +3,9 @@
 > English: [README.md](README.md)。本文与英文版同步，侧重“怎么用”；实现细节在
 > [docs/](docs/README.md)。
 
+[![test](https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml/badge.svg)](https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 把 **dspack 能力包**装进 DeepSeek Harness。一个包就是一个目录：`plugin.json`
 加上可选的 `skills/`、`mcp.json`、`com.deepseek.dsh/`（agents、commands、
 hooks）。登记之后，包里的能力直接出现在对话里，不需要重装 profile，也不需要重启。
@@ -19,24 +22,69 @@ hooks）。登记之后，包里的能力直接出现在对话里，不需要重
 
 ## 安装
 
-需要 DeepSeek Harness `^0.3.0-rc.1`；从 GitHub 安装还需要 Git。建议 pin 一个
-发布 tag（`<owner>` 换成仓库所有者）：
+### 前置条件
+
+| 要求 | 说明 |
+|---|---|
+| DeepSeek Harness | `0.3.0-rc.1` 或更新（声明为 `engines.dsh: ^0.3.0-rc.1`；版本不满足时 DSH 在激活前就拒绝，而不是运行期报错） |
+| 仅 Git 安装需要 | `PATH` 上有 `git`，且能访问仓库主机 |
+| Node.js | 不需要单独装：插件用 DSH 自带的 Node 运行；22.8+ 只是测试脚本的下限 |
+| 操作系统 | Windows 或 POSIX。hook 命令在 Windows 走 `pwsh`，其他平台走 `bash -c` |
+
+**没有构建步骤**：`lib/client.js` 是预构建的浏览器模块，Git 安装不会触发
+`prepare`，也不需要给 pnpm 放行构建脚本。
+
+### 从 GitHub 安装（推荐）
+
+务必 pin 一个发布 tag——装 `#Develop` 等于装当时那一刻的 HEAD，不可复现。
 
 ```text
-# DSH → 左侧栏「插件」→「添加插件」，填：
-github:<owner>/dspack-loader#v0.3.0
+# Desktop：左侧栏「插件」→「添加插件」，填：
+github:techdomain-labs/dspack-loader#v0.4.0
 
-# 非 desktop profile，也可以在终端里：
-dsh plugin add github:<owner>/dspack-loader#v0.3.0
+# 终端里（web / headless / sdk 等非 desktop profile）：
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.0
+# 不是默认 profile 时：dsh plugin --profile <name> add …
 ```
 
-本地目录和 `npm pack` 出的 tgz 同理：在同一个对话框里填**绝对路径**。装完
-**重启 DSH**——加载器在启动时注册自己。它只是个壳：`/dspack list` 一开始是空的，
-还要 `/dspack add <包目录绝对路径>` 登记能力包。
+「添加插件」和 `dsh plugin add` 接受同一组 spec：Git 地址
+（`github:owner/repo#ref`、`git+https://…#ref`、`https://github.com/owner/repo#ref`）、
+绝对本地目录、`*.tgz`、注册表包名。
 
-加载器跑在 Host 进程里，能替你启动 MCP 进程和 hook 命令，所以只从你信任的来源
-安装，并尽量 pin tag。其他路线、升级规则与排错见
+装完**重启 DSH**，再刷新页面（Host 半边在启动时加载）。装对了会同时看到三处：
+
+```text
+1. 插件页            → 有 `dspack-loader` 这一行，且已启用
+2. 左侧栏            → 出现 `dspack-loader` 入口（和 自动化任务 / SSH 同层）
+3. 会话里            → /dspack help 有输出
+```
+
+`/dspack list` 显示 `dspack · 0 registered packs` 是**正常**的：加载器只是壳，
+还没有登记任何能力包。接着看[快速开始](#快速开始)登记一个。
+
+### 其他安装来源
+
+| 你手里有 | 在同一个对话框 / `dsh plugin add` 里填 |
+|---|---|
+| 磁盘上的源码目录 | 它的**绝对路径**（`dsh plugin add E:\path\dspack-loader`） |
+| `npm pack` 出的 tgz | tgz 的绝对路径 |
+| 已发布的包 | `@techdomain-ai/dspack-loader@0.4.0` |
+
+目录安装是 `link:`：源目录被移动或删除后插件会加载失败；tgz / npm 装的是副本。
+四条路线的取舍、发版清单和失败对照表见
 [docs/13-distribution.md](docs/13-distribution.md)。
+
+> **信任边界**：加载器跑在 Host 进程里，能替你启动 MCP 进程和 hook 命令。
+> 只从你信任的来源安装，优先 pin tag 而不是跟分支。
+
+装完不生效时：
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 插件页没有 `dspack-loader` 这一行 | Host 半边只在启动时加载 | 重启 DSH，再刷新页面 |
+| 安装被拒，提示 `incompatible-version` | DSH 早于 `^0.3.0-rc.1` | 升级 DSH；或用 [docs/13-distribution.md](docs/13-distribution.md) 里的精确版本豁免 |
+| Git 安装超时 | 没有 `git`，或连不上主机 | 装 Git；或改用 Release 里的 tgz |
+| `/dspack list` 一直是空表 | 加载器装好了，但还没登记包 | `/dspack add <包目录绝对路径>` |
 
 ## 快速开始
 
@@ -172,8 +220,17 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 - 从 Git 地址安装时，需要 Git 且能访问仓库主机。
 - Windows 或 POSIX 主机。Windows 下 hook 走 `pwsh`，其他平台走 `bash -c`。
 
-升级加载器：装新 tag（目录安装则替换源目录）→ 重启 DSH → `/dspack list` 确认。
-指纹变了的包会显示 `needs-review`，重新 `/dspack add` 即可，不会丢记录。
+### 升级与卸载
+
+| 安装方式 | 升级 | 卸载 |
+|---|---|---|
+| Git tag | 装新 tag（`github:techdomain-labs/dspack-loader#vX.Y.Z`）→ 重启 DSH | 插件页移除这一行；CLI profile 还要把 `dsh.profile.bundles` 里那条删掉 |
+| 本地目录（`link:`） | 改源目录 → 重启 DSH 或开关插件行 | 插件页移除；源目录不动 |
+| tgz / npm | 先卸载，再装新版 | 插件页移除 |
+
+升级加载器**不会**清空 `$DSH_HOME/dspack/registry.json`：已登记的包都还在，
+指纹没变的照常 `ok`；指纹变了的（或新版本算法变动导致重算）显示 `needs-review`，
+重新 `/dspack add <路径>` 授权即可，记录与授权都不丢。
 
 ## 文档
 
