@@ -37,7 +37,10 @@ export function apply(ctx, config = {}) {
     if (applying) return
     let globalNames
     try {
-      globalNames = ctx.tools.schemas().map((schema) => schema.name)
+      // 0.3.0 dropped the `schemas()` inventory read: `getAll()` on the
+      // unscoped view lists the effective entries the root offers, which is
+      // the same global name set this deny list is computed from.
+      globalNames = ctx.tools.getAll().map((tool) => tool.name)
     } catch {
       return
     }

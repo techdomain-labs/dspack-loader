@@ -22,7 +22,7 @@ capabilities available in chat, with no profile reinstall and no restart.
 
 ## Install
 
-DeepSeek Harness `^0.2.1-rc.5`, plus Git for a repository install. From
+DeepSeek Harness `^0.3.0-rc.1`, plus Git for a repository install. From
 GitHub, pin a release tag (`<owner>` is the repository owner):
 
 ```text
@@ -74,7 +74,7 @@ Commands use **hyphens**; the model's tools use **underscores**.
 | Command | What it does |
 |---|---|
 | `/dspack` or `/dspack list` | Registered packs, status, grants, loaded counts, diagnostics |
-| `/dspack status <packId>` | One pack: trust fingerprint, drift, MCP servers, agents, diagnostics |
+| `/dspack status <packId>` | One pack: trust fingerprint, drift, skills, MCP servers, agents, commands, hooks, diagnostics |
 | `/dspack add <absolute path>` | Inspect → trust dialog → register and load (re-add to re-authorize) |
 | `/dspack rescan [packId]` | Re-read one pack, or all packs, from disk |
 | `/dspack enable <packId>` | Load a disabled pack again; grants and fingerprint are kept |
@@ -173,8 +173,9 @@ The plugin row works with no configuration. To move the registry:
 
 ## Requirements
 
-- DeepSeek Harness `^0.2.1-rc.5` (declared as `engines.dsh`; DSH refuses to
+- DeepSeek Harness `^0.3.0-rc.1` (declared as `engines.dsh`; DSH refuses to
   activate the row on an incompatible version instead of failing at runtime).
+  The range must spell the prerelease out: `^0.3.0` rejects `0.3.0-rc.1`.
 - Node.js 22.8 or newer (for the test runner flags).
 - Git and network access to the repository host, only when installing from a
   Git address.

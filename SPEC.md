@@ -1,7 +1,7 @@
 # dspack 规范草案 v0.1
 
 > 状态：设计定稿（2026-11-08）；P0–P4 已由本仓库的 `dspack-loader` v0.1.0 实现（见 [README.md](README.md)）。
-> 适用：本机 DSH **0.2.1-rc.5**（Desktop，profile `desktop`）。
+> 适用：本机 DSH **0.3.0-rc.1**（Desktop，profile `desktop`）。
 > 术语以 [GLOSSARY.md](GLOSSARY.md) 为准。
 >
 > dspack = 一个按本规范组织的目录（能力包）+ 一个安装在 DSH 里的加载器。
@@ -695,4 +695,4 @@ else:
 - 原分析里的 `importer`、`entry.js`、`dsh-hooks-codex` 桥接均不再适用。
 - 外部专属格式一律不碰。
 - 名字统一为 dspack；工具/命令/环境变量不再使用 `plugin_*` 前缀。
-- 这是规范草案，不是 DSH 官方能力；所有 DSH API 以 0.2.1-rc.5 实机为准。
+- 这是规范草案，不是 DSH 官方能力；所有 DSH API 以 0.3.0-rc.1 实机为准。

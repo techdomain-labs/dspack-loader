@@ -136,6 +136,7 @@ npm test        # 64 个 node:test 用例，不需要启动 Harness
 | B11 非 Windows 路径 | 无（本机只有 Windows） | POSIX 下 hook 用 `bash -c`，路径分隔符/realpath/`$DSH_HOME` 正常 |
 | B12 `model` 字段的 route 预检 | 无（见 C7） | 当前仍留待子会话第一次请求报错；未来可做加载期探测 |
 | B13 侧边栏面板 | `tests/client.test.mjs` 覆盖槽位注册、卡片按钮、记录渲染与两个弹窗；`tests/web.test.mjs` 覆盖两条路由的状态码与七个动作；`tests/loader.test.mjs` 覆盖 `inspectPack` / `registerPack` / `forgetPack` | 真实 GUI：左侧栏出现 **dspack-loader** 行；「登记包」→ 检查示例包 → 勾选 `hooks` 登记成功且 `dspack_status` 显示 `by web-panel`；「删除」确认后卡片消失；「禁用」后卡片转灰、按钮变「启用」；每条调用的记录是独立卡片、失败转红；详见 [12-panel.md](12-panel.md) |
+| B14 命令输出弹窗 | `tests/client.test.mjs` 覆盖 `conversation.input.overlay` 注册、`command/executed` 过滤（只认 `/dspack…`）、按会话隔离、标题/正文拆分、错误配色与关闭 | 真实 GUI：敲 `/dspack list` → 卡片浮在输入框上沿（不是转录末尾）；`Esc` / 点外部 / `×` 都能关；换个会话不串台；刷新页面后弹窗消失、转录里那行记录仍在 |
 
 ## C. 刻意偏差（不是缺口，已文档化）
 
@@ -150,6 +151,7 @@ npm test        # 64 个 node:test 用例，不需要启动 Harness
 | C7 | `model` 不做 route 预检 | 需要 llm 服务探测，当前留给运行期报错 | 本文 B12 |
 | C8 | skill 冲突按**登记顺序**判定（先加载者胜） | 与 SPEC §5.1 一致，并让 rescan 结果确定 | [02-skills.md](02-skills.md#跨包同名冲突) |
 | C9 | re-add 差异对比的是上次成功解析的**声明快照** | 对比磁盘当前内容等于“没有差异” | [07-trust-and-registry.md](07-trust-and-registry.md) |
+| C10 | 只支持 DSH `^0.3.0-rc.1`，不再兼容 `0.2.x` | 0.3.0 拍平了 `subagents.startActivation` 的 spec 并移除了 `tools.schemas()`；同一份代码无法同时跑两个版本 | [CHANGELOG](../CHANGELOG.md) 0.4.0 |
 
 ## D. 规范明确延期/不做（对照，确认没漏）
 

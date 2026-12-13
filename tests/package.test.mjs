@@ -11,7 +11,10 @@ const packageRoot = path.resolve(import.meta.dirname, '..')
 
 test('package declares the DSH compatibility range', async () => {
   const manifest = await readJson(path.join(packageRoot, 'package.json'))
-  assert.equal(manifest.engines.dsh, '^0.2.1-rc.5')
+  // The running Desktop release is 0.3.0-rc.1; the range starts there so a
+  // prerelease suffix is matched exactly, and ^ also accepts 0.3.0 and later
+  // 0.3.x releases.
+  assert.equal(manifest.engines.dsh, '^0.3.0-rc.1')
   assert.match(manifest.engines.node, /^>=22\.8\.0$/)
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
 })

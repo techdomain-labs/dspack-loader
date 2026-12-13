@@ -20,6 +20,7 @@ DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加�
 | [11-gaps.md](11-gaps.md) | **缺口与验证状态**：已完成的 A 类项、测试证据、刻意偏差、规范延期、仍需人工 GUI 验证的项 |
 | [12-panel.md](12-panel.md) | **Web GUI 侧边栏面板**：入口、面板字段、四个动作（详情/重扫/启用/禁用）、调用记录、数据协议、安全模型、生效方式、排错 |
 | [13-distribution.md](13-distribution.md) | **分发与安装**：tarball / 目录 / Git / npm 四条路线、改名清单、对方环境要求、验收与常见失败 |
+| [14-feasibility-analysis.md](14-feasibility-analysis.md) | **背景分析（非规范）**：DSH 0.2.1-rc.5 实机代码里插件加载、Skills/MCP/hooks 的可行性与热生效结论 |
 
 另见：
 

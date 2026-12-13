@@ -30,13 +30,15 @@ const SAMPLE = {
 
 /**
  * Execute one client bundle the way the browser module system does.
- * @returns the captured bundle id, its exports, every slot registration, and the
- *   React stand-in whose `states` array feeds each `useState` in render order.
+ * @returns the captured bundle id, its exports, every slot registration, the
+ *   client events the plugin subscribed to, and the React stand-in whose
+ *   `states` array feeds each `useState` in render order.
  */
 async function loadBundle() {
   const source = await readFile(path.join(packageRoot, 'lib', 'client.js'), 'utf8')
   let captured
   const registrations = []
+  const events = []
   const dictionaries = new Map()
   const react = {
     createElement: (type, props, ...children) => ({ type, props, children }),
@@ -45,6 +47,8 @@ async function loadBundle() {
     useState: () => [react.states[react.index++], () => {}],
     useEffect: () => {},
     useCallback: (factory) => factory,
+    useRef: (initial) => ({ current: initial ?? null }),
+    useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
   }
   const ctx = {
     effect(factory) {
@@ -58,6 +62,10 @@ async function loadBundle() {
       bind(namespace) {
         return (key) => dictionaries.get(namespace)?.zh?.[key] ?? key
       },
+    },
+    on(event, handler) {
+      events.push({ event, handler })
+      return () => {}
     },
     slots: {
       inject(_name, factory) {
@@ -86,7 +94,7 @@ async function loadBundle() {
     return react
   })
   exports.apply(ctx)
-  return { id: captured.id, exports, registrations, react }
+  return { id: captured.id, exports, registrations, events, react }
 }
 
 /**
@@ -117,7 +125,83 @@ test('bundle adds one sidebar row labelled dspack-loader and the panel it opens'
   assert.equal(row.spec.id, 'dspack')
   assert.equal(row.spec.label(), 'dspack-loader')
   assert.equal(panel.spec.key, 'dspack')
-  assert.equal(bundle.registrations.length, 2)
+  assert.equal(bundle.registrations.length, 3)
+})
+
+test('bundle adds one composer overlay entry for the command output popup', async () => {
+  const bundle = await loadBundle()
+  const overlay = bundle.registrations.find((entry) => entry.spec.name === 'conversation.input.overlay')
+  assert.equal(overlay.spec.id, 'dspack-command')
+  assert.equal(overlay.spec.order, 3)
+  assert.equal(typeof overlay.spec.inject, 'function')
+  const s1 = overlay.spec.inject('s-1')
+  const s2 = overlay.spec.inject('s-2')
+  assert.equal(typeof s1.popup.show, 'function')
+  assert.notEqual(s1.popup, s2.popup, 'every Session owns its own popup')
+  assert.equal(s1.popup, overlay.spec.inject('s-1').popup, 'one popup per Session')
+})
+
+/** Invoke the plugin's `command/executed` subscriber. */
+function executed(bundle, sessionId, name, result) {
+  const entry = bundle.events.find((candidate) => candidate.event === 'command/executed')
+  assert.notEqual(entry, undefined, 'plugin must subscribe to command/executed')
+  entry.handler(sessionId, name, result)
+}
+
+test('the popup stays closed until a /dspack command finishes', async () => {
+  const bundle = await loadBundle()
+  const overlay = bundle.registrations.find((entry) => entry.spec.name === 'conversation.input.overlay')
+  const props = overlay.spec.inject('s-1')
+  assert.equal(overlay.component(props), null)
+  executed(bundle, 's-1', 'review', { kind: 'success', text: 'dspack acme-review: queued /review as a new turn.' })
+  assert.equal(overlay.component(props), null, 'pack commands are not the loader’s own output')
+})
+
+test('a finished /dspack command fills its popup with the title and the body', async () => {
+  const bundle = await loadBundle()
+  const overlay = bundle.registrations.find((entry) => entry.spec.name === 'conversation.input.overlay')
+  const props = overlay.spec.inject('s-1')
+  executed(bundle, 's-1', 'dspack', { kind: 'success', text: 'dspack · /dspack\nacme-review  [ok]  Acme Review' })
+
+  const card = overlay.component(props)
+  assert.equal(card.props.className, 'dpk-pop')
+  assert.equal(card.props['data-state'], 'ok')
+  const header = card.children[0]
+  assert.equal(header.children[0].children[0], 'dspack · /dspack')
+  assert.equal(header.children[1].children[0], '完成')
+  const body = card.children[1]
+  assert.equal(body.type, 'pre')
+  assert.equal(body.children[0], 'acme-review  [ok]  Acme Review')
+
+  assert.equal(overlay.component(overlay.spec.inject('s-2')), null, 'another Session sees nothing')
+
+  header.children[2].props.onClick()
+  assert.equal(overlay.component(props), null, 'closing the card empties the popup')
+})
+
+test('a failing /dspack command renders the error tone', async () => {
+  const bundle = await loadBundle()
+  const overlay = bundle.registrations.find((entry) => entry.spec.name === 'conversation.input.overlay')
+  const props = overlay.spec.inject('s-1')
+  executed(bundle, 's-1', 'dspack-add', { kind: 'error', text: 'dspack · /dspack-add\npath does not exist' })
+  const card = overlay.component(props)
+  assert.equal(card.props['data-state'], 'error')
+  assert.equal(card.children[0].children[1].children[0], '失败')
+  assert.match(JSON.stringify(card), /path does not exist/)
+})
+
+test('every dspack alias opens the popup, and a new command replaces the old text', async () => {
+  const bundle = await loadBundle()
+  const overlay = bundle.registrations.find((entry) => entry.spec.name === 'conversation.input.overlay')
+  const props = overlay.spec.inject('s-1')
+  for (const name of ['dspack-list', 'dspack-status', 'dspack-rescan', 'dspack-enable', 'dspack-disable', 'dspack-add', 'dspack-remove', 'dspack-delegate']) {
+    executed(bundle, 's-1', name, { kind: 'success', text: `dspack · /${name}\nfirst` })
+    assert.match(JSON.stringify(overlay.component(props)), new RegExp(`/${name}`))
+  }
+  executed(bundle, 's-1', 'dspack-rescan', { kind: 'success', text: 'dspack · /dspack-rescan\nsecond' })
+  const card = overlay.component(props)
+  assert.doesNotMatch(JSON.stringify(card), /first/)
+  assert.match(JSON.stringify(card), /second/)
 })
 
 test('the sidebar glyph is an inline svg sized by the slot', async () => {
@@ -183,6 +267,31 @@ test('every call leaves a framed record in the log', async () => {
   const badTree = entries[0].type(entries[0].props)
   assert.match(String(badTree.props.className), /dpk-bad/)
   assert.match(JSON.stringify(badTree), /no dspack pack with id/)
+})
+
+test('a details record shows its whole text instead of an inner scroll box', async () => {
+  const bundle = await loadBundle()
+  const detail = {
+    action: 'status',
+    target: 'acme-review',
+    ok: true,
+    text: 'acme-review  [ok]  Acme Review\n\nskills (2):\n  - one\n  - two',
+    at: '21:20:05',
+  }
+  const rescan = { ...detail, action: 'rescan', text: 'dspack · re-scanned' }
+  const page = renderPanel(bundle, { status: 'ready', total: 1, packs: [SAMPLE] }, { log: [detail, rescan] })
+  const logSection = page.children.find((child) => child?.props?.className === 'dpk-log')
+  const entries = logSection.children.find((child) => Array.isArray(child))
+
+  const detailTree = entries[0].type(entries[0].props)
+  const detailPre = detailTree.children.find((child) => child?.props?.className === 'dpk-log-body').children[0]
+  assert.equal(detailPre.type, 'pre')
+  assert.match(detailPre.props.className, /dpk-pre-full/)
+  assert.match(detailPre.children[0], /skills \(2\):/)
+
+  const rescanTree = entries[1].type(entries[1].props)
+  const rescanPre = rescanTree.children.find((child) => child?.props?.className === 'dpk-log-body').children[0]
+  assert.equal(rescanPre.props.className, 'dpk-pre')
 })
 
 test('the header carries the add action, and the add dialog renders its form', async () => {

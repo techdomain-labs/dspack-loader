@@ -4,10 +4,56 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [0.4.0] - 2026-12-13
+
+### 适配 DSH 0.3.0-rc.1
+
+DSH 从 `0.2.1-rc.5` 升到 `0.3.0-rc.1` 后本插件**整包被跳过**：插件行仍在、`enabled`
+仍是 true，但一行都没加载，`/dspack*` 命令与 `dspack_*` 工具全部消失。原因是
+`engines.dsh` 还写着 `^0.2.1-rc.5`——`^0.2.1` 的上界是 `<0.3.0`，所以
+`0.3.0-rc.1` 不被接受，启动时按 `incompatible-version` 拒绝，且不会自动修正。
+
+- **版本要求**：`engines.dsh` 改为 `^0.3.0-rc.1`。预发布后缀必须写进范围：
+  `^0.3.0` 会拒绝 `0.3.0-rc.1`，`^0.3.0-rc.1` 同时接受 `0.3.0-rc.1`、`0.3.0`
+  和后续 `0.3.x`。
+- **`ctx.tools.schemas()` 已移除**（`gate.js`、`lib/mcp.js`）：改用
+  `ctx.tools.getAll()`，返回的仍是工具定义数组，按 `.name` 取名字。症状是
+  `expose: session` 的 preset 注册失败——包状态停在 `partial`，诊断写着
+  `agent.invalid: agent "<name>": preset registration failed:
+  ctx.tools.schemas is not a function`。
+- **`ctx.subagents.startActivation()` 规格拍平**（`lib/loader.js`）：`prompt`、
+  `parent`、`maxDepth`、`agentPreset`、`agentOptions` 现在直接放在 spec 上，
+  不再包在 `request` 里；`provider`、`label`、`signal`、`delivery`、`childId`
+  的位置不变，`prompt` 仍是 content block 数组。不改的话 `dspack_delegate`
+  与 `/dspack delegate` 会在启动子会话时抛错。
+- **面板两条路由改为继承 GUI 的认证**：0.3.0 起 `webServer.register` 的路由默认要求
+  认证，本插件沿用该默认——面板仍与 GUI 同源，浏览器带着登录 cookie 正常读写；
+  无 cookie 的本地请求得到 401。0.2.1 时这两条路由没有鉴权，这一行为变化已记入
+  [docs/12-panel.md](docs/12-panel.md)。
+- 其余面在 0.3.0 上契约未变，已逐项核对：`commands.register`、`skills.registerProvider`、
+  `tools.register/restrict/guard/get`、`userQuestions.ask`、`agentPresets.register/resolve`、
+  `systemPrompt.section`、`subprocess.spawn/resolveExecutable`、`ctx.plugin(McpClient, …)`、
+  `webServer.register`，以及 hook 事件（`tools/pre-execute` 等）与浏览器半边的
+  `conversation.input.overlay` / `sidebar.panellist` / `main` 槽位、`command/executed`
+  事件、`window.__ModuleLoader__` 协议。
+
 ## [未发布]
 
 ### 变更
 
+- **面板「详情」列全五类能力**：`dspack_status` / `/dspack status` / 面板详情的
+  正文过去只列 MCP servers 与 agents，skills、commands、hooks 只在计数里出现。
+  现在按 `loaded:` 的顺序逐段列出 skills、MCP servers、agents、commands、hooks
+  （hooks 带 matcher 时一并写出），再接 manifest 与诊断；面板的详情卡片也改为
+  按内容展开，不再套 180px 的内部滚动条。见
+  [docs/12-panel.md](docs/12-panel.md#调用记录)。
+- **命令输出改成输入框上方的弹窗**：`/dspack…`（含八个短形式与 `help`）跑完后，
+  结果不再只在转录末尾显示——浏览器半边把它作为 `conversation.input.overlay`
+  的一条，浮在 composer 卡片上沿，和 `/` 命令菜单同一个位置。数据来自客户端事件
+  `command/executed`（`ctx.on`），只在敲命令的那个标签页触发；`Esc`、点击弹窗外部、
+  右上角 `×` 关闭，下一条 `/dspack` 命令替换上一条。宿主侧零改动，转录里的命令行
+  记录照旧保留（弹窗是“立刻看见”，转录是“事后可查”）。见
+  [docs/08-surface.md](docs/08-surface.md#输出可见性为什么有时执行了却看不到)。
 - **包名改为 `@techdomain-ai/dspack-loader`**（原 `@local/dspack-loader`）。
   模块身份随包名一起改：`cordis.patch.yml` 的 patch 行、`lib/agents.js` 的
   `LOADER_PACKAGE`（`/gate` 子路径）、`lib/client.js` 的模块 id / `STYLE_ID` /
@@ -25,6 +71,11 @@
 
 ### 文档
 
+- **仓库整理为独立项目根**（目录仍是 `dspack-loader/`）：仓库自带 `SPEC.md` /
+  `GLOSSARY.md` / `docs/`，不再依赖上级工作区；原先放在工作区根的两份重复稿
+  （旧版 `SPEC.md`、`GLOSSARY.md`）已删除。
+- **新增 [docs/14-feasibility-analysis.md](docs/14-feasibility-analysis.md)**：从
+  Desktop 0.2.1-rc.5 实机代码出发的可行性、加载逻辑与热生效分析（背景材料，非规范）。
 - **[docs/13-distribution.md](docs/13-distribution.md)**：把加载器分发给别人的完整
   说明——四条投递路线（本地目录 / tarball / Git / npm）、GitHub 开源仓库要求与
   发版流程、发 npm 时改名会牵动的四处模块身份、对方环境与兼容性、装完的验收

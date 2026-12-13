@@ -19,7 +19,7 @@ hooks）。登记之后，包里的能力直接出现在对话里，不需要重
 
 ## 安装
 
-需要 DeepSeek Harness `^0.2.1-rc.5`；从 GitHub 安装还需要 Git。建议 pin 一个
+需要 DeepSeek Harness `^0.3.0-rc.1`；从 GitHub 安装还需要 Git。建议 pin 一个
 发布 tag（`<owner>` 换成仓库所有者）：
 
 ```text
@@ -69,7 +69,7 @@ dsh plugin add github:<owner>/dspack-loader#v0.3.0
 | 命令 | 作用 |
 |---|---|
 | `/dspack` 或 `/dspack list` | 已登记包、状态、授权、加载计数、诊断 |
-| `/dspack status <packId>` | 单包详情：指纹、漂移、MCP、agents、诊断 |
+| `/dspack status <packId>` | 单包详情：指纹、漂移、skills、MCP、agents、commands、hooks、诊断 |
 | `/dspack add <绝对路径>` | 检查 → 信任弹窗 → 登记并加载（对已有包 = 重新授权） |
 | `/dspack rescan [packId]` | 从磁盘重读一个包或全部包 |
 | `/dspack enable <packId>` | 重新加载被禁用的包；授权与指纹保留 |
@@ -165,8 +165,9 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 
 ## 环境要求
 
-- DeepSeek Harness `^0.2.1-rc.5`（`engines.dsh` 声明；版本不满足时 DSH 在激活前
-  拒绝，而不是运行期报错）。
+- DeepSeek Harness `^0.3.0-rc.1`（`engines.dsh` 声明；版本不满足时 DSH 在激活前
+  拒绝，而不是运行期报错）。范围里必须写出预发布后缀：`^0.3.0` 会拒绝
+  `0.3.0-rc.1`，`^0.3.0-rc.1` 才接受它。
 - Node.js 22.8 或更新（测试运行参数需要）。
 - 从 Git 地址安装时，需要 Git 且能访问仓库主机。
 - Windows 或 POSIX 主机。Windows 下 hook 走 `pwsh`，其他平台走 `bash -c`。

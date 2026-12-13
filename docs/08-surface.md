@@ -44,7 +44,7 @@ acme-review  [ok]  Acme Review
 
 ### `dspack_status`
 
-> 单包详情：指纹、漂移文件、MCP、agent、manifest、诊断。
+> 单包详情：指纹、漂移文件、skills、MCP、agents、commands、hooks、manifest、诊断。
 
 参数：`id`（必填，来自 `dspack_list`）。
 
@@ -61,10 +61,23 @@ trust fingerprint: sha256:2aa4…820e
 current fingerprint: sha256:2aa4…820e
 drifted files:            ← 只有指纹不一致时才出现
   - com.deepseek.dsh/hooks/pre-tool.mjs
-agents:
+skills (2):
+  - acme-code-review
+  - acme-triage
+MCP servers (1):
+  - echo [stdio] serverName=acme-review__echo
+agents (2):
   - fixer (subagent) tools: fs, fs_search, shell, todo
   - reviewer (session) tools: fs, fs_search, shell, todo, ask_user, skill, mcp
+commands (1):
+  - /review
+hooks (2):
+  - tools/pre-execute matcher=^(pwsh|bash)$: node com.deepseek.dsh/hooks/pre-tool.mjs
+  - session/created: node com.deepseek.dsh/hooks/session-start.mjs
 ```
+
+五段能力各自成段，只有加载到内容时才出现；顺序与 `loaded:` 计数一致
+（skills → MCP servers → agents → commands → hooks）。hooks 带 matcher 时一并写出。
 
 ### `dspack_rescan`
 
@@ -155,7 +168,7 @@ agents:
 
 /dspack status acme-review
 /dspack-status acme-review
-    → 指纹、漂移文件、MCP server、agent 列表、诊断
+    → 指纹、漂移文件、skills / MCP / agents / commands / hooks 列表、诊断
 
 /dspack rescan
 /dspack rescan acme-review
@@ -275,9 +288,36 @@ agents:
 
 ## 输出可见性（为什么有时“执行了却看不到”）
 
+### 弹窗：结果浮在输入框上方
+
+`/dspack…` 命令一跑完，结果就以**弹窗**形式浮在输入框卡片上方——和 `/` 命令菜单
+同一个位置（`conversation.input.overlay`），不用去转录末尾找、也不用展开：
+
+```text
+┌─ dspack · /dspack list ────────────────── 完成  × ─┐
+│ acme-review  [ok]  Acme Review                     │
+│   path: E:/.../examples/acme-review                │
+│   granted: skills, agents, mcp-http                │
+└────────────────────────────────────────────────────┘
+   ↑ 浮在输入框卡片上沿，不是会话历史的一条
+```
+
+- 数据来自 DSH 的客户端事件 `command/executed`（`ctx.on`）：命令仍在宿主执行，
+  只有**敲这条命令的那个标签页**弹窗，别的标签页不重复弹；**宿主侧零改动**。
+- 关闭：`Esc`、点弹窗外面、右上角 `×`；下一条 `/dspack…` 命令直接替换上一条。
+- 首行 `dspack · /<命令>` 是标题，其余是正文（等宽、可滚动，最高约 320px）；
+  失败时边框与状态胶囊转错误色。
+- 覆盖 `/dspack` 与八个短形式，以及 `/dspack help`；包自己的命令（例如 `/review`）
+  不走这个弹窗。
+- 转录里仍留一行命令记录（`command/run` + `command/done`）：弹窗是“立刻看见”，
+  转录是“之后还能查到”。弹窗不写会话日志、不写磁盘，刷新页面即消失。
+
+### 转录为什么有时看不到
+
 命令执行一定写会话日志（`command/run` + `command/done.text`），但**新建会话在产生
 第一个回合前显示的是欢迎页**，会话区被盖住，所以首条消息就是命令时会“执行了但
 看不到”。这不是 dspack 特有行为（`/permission`、`/goal` 在空白会话里同样）。
+弹窗不受这个限制：它挂在 composer 上，欢迎页里也能弹。
 
 要立刻看到信息：
 
