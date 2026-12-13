@@ -4,6 +4,12 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [待发布]
+
+### 文档
+
+- **AGENTS.md 细化到各子目录**：根文件新增「子目录规则（按目录自动加载）」一节与目录索引；`lib/`、`tests/`、`docs/`、`examples/` 各自新增一份 `AGENTS.md`，分别约束宿主代码、测试、技术文档与示例包。DSH 会从项目根到会话 cwd 逐级加载 `AGENTS.md`，并在 `read`/`write`/`edit` 进入更深目录后自动补上该级文件，所以目录专属约束就近维护，根文件只保留全局规则。
+
 ## [0.4.1] - 2026-12-13
 
 文档与贡献约定；运行期行为无变化，安装方式仍为

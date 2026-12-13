@@ -41,6 +41,20 @@
 - 文档示例用 `E:/packs/...`、`C:/Users/me/.dsh` 这类通用占位，不写本机真实路径。
 - **测试不依赖平台**：用 `process.platform` 分支，不假设 Windows 分隔符或 `pwsh`；CI 跑 Ubuntu + Windows × Node 22/24。
 
+## 子目录规则（按目录自动加载）
+
+DSH 本身就会按目录加载 `AGENTS.md`：项目根（`.git`）到会话 cwd 的**每一级**都会加载；之后 `read` / `write` / `edit` 进入更深的目录时，下一轮请求自动补上那一级的文件（同目录还认 `CLAUDE.md`，本地覆盖认 `AGENTS.local.md` / `CLAUDE.local.md`；用户级与项目级两条链各 64 KiB 预算）。所以目录专属的约束写在各自的 `AGENTS.md` 里，不要都堆在根文件。
+
+| 目录 | 额外约束 |
+|---|---|
+| `lib/` | [lib/AGENTS.md](lib/AGENTS.md) —— 只用 `ctx` 服务、顶层无副作用、错误走诊断、`client.js` 必须同步测试与 `docs/12` |
+| `tests/` | [tests/AGENTS.md](tests/AGENTS.md) —— 伪上下文、平台无关、一个用例一个行为、不改断言凑绿 |
+| `docs/` | [docs/AGENTS.md](docs/AGENTS.md) —— 一篇一主题、与代码同步、示例只用占位路径 |
+| `examples/` | [examples/AGENTS.md](examples/AGENTS.md) —— 示例必须可登记、执行面改动要标注 `needs-review` |
+| `locale/` | 键集合必须与 `lib/client.js` 内 `zh` / `en` 字典一致；缺键会回落到英文 |
+
+新增一个有独立约定的子目录时，放一份同格式的 `AGENTS.md`，并在这张表里加一行。
+
 ## 命令
 
 ```bash
