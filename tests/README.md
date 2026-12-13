@@ -13,17 +13,15 @@ npm test
 That is:
 
 ```bash
-node --test --test-isolation=none tests/*.test.mjs
+node --test tests/*.test.mjs
 ```
 
-`--test-isolation=none` runs all files in one process. It keeps `npm test`
-working inside constrained sandboxes that cannot spawn a child process per test
-file; the suite is designed so tests do not share state (each uses its own temp
-directory and its own fake context). On a normal machine you may also use:
-
-```bash
-npm run test:isolated     # node --test tests/
-```
+Each file runs in its own process (the `node:test` default). The suite keeps no
+cross-file state — every test builds its own temp directory and fake context —
+so per-file isolation is what CI runs on Ubuntu and Windows with Node 22 and 24.
+The older `--test-isolation=none` flag is deliberately gone: Node 22 rejects it
+as a bad option, and passing a directory (`node --test tests/`) is not portable
+across those versions either.
 
 ## Layout
 

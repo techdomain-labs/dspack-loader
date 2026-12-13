@@ -6,6 +6,11 @@
 
 ## [待发布]
 
+### 修复
+
+- **CI 在 Node 22 与 Linux 上跑不起来**：`npm test` 过去带 `--test-isolation=none`，Node 22 直接拒绝（`node: bad option`），两个 Node 22 矩阵 job 连一条用例都没执行；脚本改为 `node --test tests/*.test.mjs`，并删掉已失效的 `test:isolated`（直接传目录在当前 Node 上不可移植）。测试本身不共享状态，按文件独立进程运行即可。
+- **测试里的 Windows 路径字面量**：`tests/registry.test.mjs` 用 `E:/...` 表示“绝对路径”，在 POSIX 上会被 `path.resolve` 解析成 `<cwd>/E:/...`，Ubuntu 两个 job 因此报错。改为用 `path.resolve()` 造平台绝对路径，并把登记表回读的期望值按 `normalizePath` 的 POSIX 形式构造。
+
 ### 文档
 
 - **AGENTS.md 细化到各子目录**：根文件新增「子目录规则（按目录自动加载）」一节与目录索引；`lib/`、`tests/`、`docs/`、`examples/` 各自新增一份 `AGENTS.md`，分别约束宿主代码、测试、技术文档与示例包。DSH 会从项目根到会话 cwd 逐级加载 `AGENTS.md`，并在 `read`/`write`/`edit` 进入更深目录后自动补上该级文件，所以目录专属约束就近维护，根文件只保留全局规则。

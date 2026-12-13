@@ -41,9 +41,11 @@ test('normalizeRecord rejects records without id or path', () => {
 })
 
 test('resolveDshHome honors DSH_HOME and falls back to ~/.dsh', () => {
-  assert.equal(resolveDshHome({ DSH_HOME: 'E:/dsh-home' }), path.resolve('E:/dsh-home'))
+  // A platform-absolute path: a Windows drive letter would be relative on POSIX.
+  const home = path.resolve('dsh-home')
+  assert.equal(resolveDshHome({ DSH_HOME: home }), home)
   assert.match(resolveDshHome({}), /[\\/]\.dsh$/)
-  assert.equal(defaultRegistryPath('E:/dsh-home'), path.join(path.resolve('E:/dsh-home'), 'dspack', 'registry.json'))
+  assert.equal(defaultRegistryPath(home), path.join(home, 'dspack', 'registry.json'))
 })
 
 test('loadRegistry returns an empty table for a missing file', async (t) => {
@@ -70,11 +72,13 @@ test('loadRegistry backs up a corrupt file and keeps the diagnostics', async (t)
 test('saveRegistry and loadRegistry round-trip', async (t) => {
   const directory = await tempDir(t)
   const file = path.join(directory, 'nested', 'registry.json')
-  await saveRegistry(file, [normalizeRecord({ id: 'a', path: 'E:/a' }, 0)])
+  const packPath = path.resolve('pack-a')
+  const storedPath = packPath.split(path.sep).join('/')
+  await saveRegistry(file, [normalizeRecord({ id: 'a', path: packPath }, 0)])
   const onDisk = await readJson(file)
   assert.equal(onDisk.version, REGISTRY_VERSION)
   assert.equal(onDisk.packs[0].id, 'a')
   const loaded = await loadRegistry(file)
   assert.equal(loaded.packs.length, 1)
-  assert.equal(loaded.packs[0].path, 'E:/a')
+  assert.equal(loaded.packs[0].path, storedPath)
 })

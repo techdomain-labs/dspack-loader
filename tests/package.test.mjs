@@ -28,8 +28,10 @@ test('package exports the plugin, the gate and the icon', async () => {
   assert.ok(manifest.files.includes('docs/*.md'))
 })
 
-test('npm test runs the suite in one process', async () => {
+test('npm test runs every suite file on Node 22 and newer', async () => {
   const manifest = await readJson(path.join(packageRoot, 'package.json'))
-  assert.match(manifest.scripts.test, /--test-isolation=none/)
-  assert.match(manifest.scripts.test, /tests\/\*\.test\.mjs/)
+  // No --test-isolation flag: Node 22 rejects it ("bad option"), and the suite
+  // keeps no cross-file state, so the default one-process-per-file is correct.
+  assert.match(manifest.scripts.test, /^node --test tests\/\*\.test\.mjs$/)
+  assert.equal(manifest.scripts['test:isolated'], undefined)
 })

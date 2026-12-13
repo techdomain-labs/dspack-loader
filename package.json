@@ -47,8 +47,7 @@
     "GLOSSARY.md"
   ],
   "scripts": {
-    "test": "node --test --test-isolation=none tests/*.test.mjs",
-    "test:isolated": "node --test tests/"
+    "test": "node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=22.8.0",
