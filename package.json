@@ -1,6 +1,6 @@
 {
   "name": "@techdomain-ai/dspack-loader",
-  "version": "0.4.1",
+  "version": "0.4.2+dsh0.3.0-rc.1",
   "description": "dspack loader: discovers dspack capability packs and registers their skills, MCP servers, agents, commands and hooks in DeepSeek Harness.",
   "author": "xing.zhang",
   "license": "MIT",

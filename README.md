@@ -227,6 +227,13 @@ The plugin row works with no configuration. To move the registry:
 - DeepSeek Harness `^0.3.0-rc.1` (declared as `engines.dsh`; DSH refuses to
   activate the row on an incompatible version instead of failing at runtime).
   The range must spell the prerelease out: `^0.3.0` rejects `0.3.0-rc.1`.
+- **Which DSH release a build targets** is written in two places in
+  `package.json`:
+  - `engines.dsh` is the **enforced** SemVer range (what DSH actually checks);
+  - `version` carries a `+dsh<version>` build tag naming the release this build
+    was verified against, e.g. `0.4.2+dsh0.3.0-rc.1`. SemVer build metadata does
+    not affect ordering, so `0.4.2` and `0.4.2+dsh0.3.0-rc.1` are the same
+    version — the suffix is a human hint, `engines.dsh` is the rule.
 - Node.js 22.8 or newer (for the test runner flags).
 - Git and network access to the repository host, only when installing from a
   Git address.
