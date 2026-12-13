@@ -24,6 +24,7 @@ DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加�
 
 另见：
 
+- [../AGENTS.md](../AGENTS.md) —— 提交前约定：改了什么必须同步哪篇文档（文档地图）、测试与发版规则；
 - [../CHANGELOG.md](../CHANGELOG.md) —— 每个版本改了什么；
 - [../SPEC.md](../SPEC.md) —— dspack 能力包格式规范；
 - [../GLOSSARY.md](../GLOSSARY.md) —— 术语表；

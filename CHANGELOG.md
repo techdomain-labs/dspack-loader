@@ -71,6 +71,10 @@ DSH 从 `0.2.1-rc.5` 升到 `0.3.0-rc.1` 后本插件**整包被跳过**：插�
 
 ### 文档
 
+- **新增 [AGENTS.md](AGENTS.md)**：给后续贡献者（人和 agent）的提交约定——改了什么
+  必须同步哪篇文档（文档地图）、每次行为变更都要进 `CHANGELOG.md` 的「未发布」、
+  行为改动必须带测试、在 `Develop` 上提交、发版打 tag。README（中英）与
+  [docs/README.md](docs/README.md) 的索引都已链接到它。
 - **仓库整理为独立项目根**（目录仍是 `dspack-loader/`）：仓库自带 `SPEC.md` /
   `GLOSSARY.md` / `docs/`，不再依赖上级工作区；原先放在工作区根的两份重复稿
   （旧版 `SPEC.md`、`GLOSSARY.md`）已删除。

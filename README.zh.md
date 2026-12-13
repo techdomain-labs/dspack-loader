@@ -247,6 +247,7 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 | [docs/12-panel.md](docs/12-panel.md) | Web GUI 面板：入口、登记/删除弹窗、调用记录、数据协议、安全模型 |
 | [docs/13-distribution.md](docs/13-distribution.md) | **发给别人装**：tarball/目录/Git/npm 四条路线、改名清单、验收与常见失败 |
 | [SPEC.md](SPEC.md) | dspack 能力包格式规范 |
+| [AGENTS.md](AGENTS.md) | 贡献约定：改了什么必须同步哪篇文档、测试与发版流程 |
 | [GLOSSARY.md](GLOSSARY.md) | 术语表 |
 | [CHANGELOG.md](CHANGELOG.md) | 每个版本改了什么 |
 

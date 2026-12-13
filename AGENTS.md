@@ -1,0 +1,53 @@
+# AGENTS.md
+
+适用于整个仓库。开发分支是 `Develop`，发版靠 tag；用户安装时 pin tag（`github:techdomain-labs/dspack-loader#vX.Y.Z`）。
+
+## 提交前必须做的事
+
+1. **改了什么，就更新描述它的文档**（对照下面的「文档地图」）。README 与 README.zh 是成对文件，两边都要改；`docs/*.md` 是中文技术文档，改动要落到对应的那一篇。
+2. **在 `CHANGELOG.md` 的 `## [未发布]` 里加一条**，写可观察的行为变化与原因，而不是“修了点东西”。
+3. **跑测试**：`npm test`。纯 Node，无依赖，不需要安装。行为改动必须带测试；动了 `lib/client.js` 就必须同步 `tests/client.test.mjs`。
+4. 在 `Develop` 上提交并 `git push`。
+
+完成判据：代码和它的文档出现在**同一次提交**里；逐条核对文档中的命令、字段名、路径、默认值是否与改动后的行为一致——不只是链接没坏。
+
+## 文档地图
+
+| 你改了 | 必须同步更新 |
+|---|---|
+| 包结构、加载生命周期、注册点 | [docs/01-architecture.md](docs/01-architecture.md) |
+| skills 的发现、映射与冲突 | [docs/02-skills.md](docs/02-skills.md) |
+| MCP 的解析、挂载、trust | [docs/03-mcp.md](docs/03-mcp.md) |
+| agents（preset、子会话注入、委派） | [docs/04-agents.md](docs/04-agents.md) |
+| commands（包内命令与加载器 `/dspack*`） | [docs/05-commands.md](docs/05-commands.md) |
+| hooks（事件、信封、决策） | [docs/06-hooks.md](docs/06-hooks.md) |
+| 登记表格式、指纹、`needs-review` | [docs/07-trust-and-registry.md](docs/07-trust-and-registry.md) |
+| 命令面/工具面、输出可见性 | [docs/08-surface.md](docs/08-surface.md) |
+| 常见故障与处理 | [docs/09-troubleshooting.md](docs/09-troubleshooting.md) |
+| 端到端验收流程 | [docs/10-test-prompt.md](docs/10-test-prompt.md) |
+| 已知缺口、已/未实测项 | [docs/11-gaps.md](docs/11-gaps.md) |
+| Web GUI 面板与两条宿主路由 | [docs/12-panel.md](docs/12-panel.md) |
+| 分发方式、改名清单、安装排错 | [docs/13-distribution.md](docs/13-distribution.md) |
+| 用户视角的安装步骤 | [README.md](README.md) 与 [README.zh.md](README.zh.md) 的 Install 段 |
+| 对外行为变化 | [CHANGELOG.md](CHANGELOG.md) |
+| pack 目录格式 / 术语 | [SPEC.md](SPEC.md) / [GLOSSARY.md](GLOSSARY.md) |
+
+## 容易踩的规则
+
+- **浏览器半边是手写的预构建模块**（`lib/client.js`，`window.__ModuleLoader__.load({ id, factory })`）：改它不需要打包步骤，但要更新 `tests/client.test.mjs`；动到槽位、面板或样式时更新 `docs/12-panel.md`。
+- **版本声明**在 `package.json` 的 `engines.dsh`；改它要同时改 README 的 Requirements、`SPEC.md` 头部和 `docs/13-distribution.md`（预发布后缀必须写进范围：`^0.3.0` 会拒绝 `0.3.0-rc.1`）。
+- **模块身份**（包名、`cordis.patch.yml` 的行名、`lib/agents.js` 的 `LOADER_PACKAGE`、client 的 `id`/`STYLE_ID`/`NS`）必须一起改，清单见 `docs/13-distribution.md`。
+- **不要提交本机状态**：`$DSH_HOME/dspack/registry.json`、profile 的 `package.json` / `cordis.patch.yml`、`node_modules/`、`*.tgz`、`*.log`。
+- 文档示例用 `E:/packs/...`、`C:/Users/me/.dsh` 这类通用占位，不写本机真实路径。
+- **测试不依赖平台**：用 `process.platform` 分支，不假设 Windows 分隔符或 `pwsh`；CI 跑 Ubuntu + Windows × Node 22/24。
+
+## 命令
+
+```bash
+npm test                              # 全量
+node --test tests/loader.test.mjs     # 单个文件
+git push                              # 推 Develop
+
+# 发版
+git tag -a vX.Y.Z -m "dspack-loader X.Y.Z" && git push origin --tags
+```

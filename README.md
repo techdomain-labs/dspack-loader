@@ -262,6 +262,7 @@ grants are kept, nothing is lost.
 | [docs/12-panel.md](docs/12-panel.md) | Web GUI panel: entry, register/remove dialogs, call log, routes, security model |
 | [docs/13-distribution.md](docs/13-distribution.md) | **Handing it to someone else**: GitHub/directory/tarball/npm routes, rename checklist, acceptance |
 | [SPEC.md](SPEC.md) | The dspack pack format |
+| [AGENTS.md](AGENTS.md) | Contributor rules: which docs each change must update, test and release flow |
 | [GLOSSARY.md](GLOSSARY.md) | Terminology |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 
