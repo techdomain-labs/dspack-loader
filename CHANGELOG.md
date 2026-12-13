@@ -8,6 +8,7 @@
 
 ### 文档
 
+- **版本号带 DSH 标记**：`package.json` 的 `version` 改为 `X.Y.Z+dsh<DSH 版本>`（当前 `0.4.2+dsh0.3.0-rc.1`）。`+` 是 SemVer build metadata，不参与排序，`0.4.2` 与 `0.4.2+dsh0.3.0-rc.1` 等价；强制兼容范围仍是 `engines.dsh`，tag 保持 `vX.Y.Z`。README（中英）的 Requirements、`docs/13-distribution.md` 与 AGENTS.md 的发版步骤都已说明“在哪里看”。
 - **AGENTS.md 增加分支与合并规则**：`Develop` 只收合并提交，开发走**临时需求分支**（用完即删，`feat/` `fix/` `docs/` `chore/` `test/`）→ push → **PR** → 合并（merge commit）→ 删分支；不 force-push `Develop`。远程合并不可用时才退回本地 `git merge --no-ff` 并说明原因。提交前清单与命令速查同步更新；PR 合并已在 `docs/pr-flow` 上实测。
 
 ### 修复

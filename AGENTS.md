@@ -44,6 +44,7 @@
 
 - **浏览器半边是手写的预构建模块**（`lib/client.js`，`window.__ModuleLoader__.load({ id, factory })`）：改它不需要打包步骤，但要更新 `tests/client.test.mjs`；动到槽位、面板或样式时更新 `docs/12-panel.md`。
 - **版本声明**在 `package.json` 的 `engines.dsh`；改它要同时改 README 的 Requirements、`SPEC.md` 头部和 `docs/13-distribution.md`（预发布后缀必须写进范围：`^0.3.0` 会拒绝 `0.3.0-rc.1`）。
+- **版本号带 DSH 标记**：`package.json` 的 `version` 用 `X.Y.Z+dsh<DSH 版本>`（如 `0.4.2+dsh0.3.0-rc.1`）。`+` 之后是 SemVer build metadata，**不参与排序**；兼容性仍由 `engines.dsh` 强制。tag 保持 `vX.Y.Z`，不带后缀。
 - **模块身份**（包名、`cordis.patch.yml` 的行名、`lib/agents.js` 的 `LOADER_PACKAGE`、client 的 `id`/`STYLE_ID`/`NS`）必须一起改，清单见 `docs/13-distribution.md`。
 - **不要提交本机状态**：`$DSH_HOME/dspack/registry.json`、profile 的 `package.json` / `cordis.patch.yml`、`node_modules/`、`*.tgz`、`*.log`。
 - 文档示例用 `E:/packs/...`、`C:/Users/me/.dsh` 这类通用占位，不写本机真实路径。
@@ -76,6 +77,6 @@ git commit -m "fix: ..." && git push -u origin fix/some-bug
 # PR 合并（merge commit）后：
 git switch Develop && git pull && git branch -d fix/some-bug
 
-# 发版：改 package.json 的 version，把 CHANGELOG 的「待发布」改成同版本，再打 tag
+# 发版：version 改成 X.Y.Z+dsh<DSH 版本>，把 CHANGELOG 的「待发布」改成 X.Y.Z，再打 vX.Y.Z
 git tag -a vX.Y.Z -m "dspack-loader X.Y.Z" && git push origin --tags
 ```

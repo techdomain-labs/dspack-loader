@@ -216,6 +216,12 @@ skill 或命令）、`trust.needs-review`（指纹漂移）、`pack.id-conflict`
 - DeepSeek Harness `^0.3.0-rc.1`（`engines.dsh` 声明；版本不满足时 DSH 在激活前
   拒绝，而不是运行期报错）。范围里必须写出预发布后缀：`^0.3.0` 会拒绝
   `0.3.0-rc.1`，`^0.3.0-rc.1` 才接受它。
+- **这一版对着哪个 DSH 测的**写在 `package.json` 的两处：
+  - `engines.dsh` 是**强制**的 SemVer 范围，DSH 只认它；
+  - `version` 带一个 `+dsh<版本>` 的 build metadata 后缀，例如
+    `0.4.2+dsh0.3.0-rc.1`。`+` 之后不参与排序，所以 `0.4.2` 与
+    `0.4.2+dsh0.3.0-rc.1` 是同一个版本号——它只是给人看的提示，
+    真正生效的是 `engines.dsh`。
 - Node.js 22.8 或更新（测试运行参数需要）。
 - 从 Git 地址安装时，需要 Git 且能访问仓库主机。
 - Windows 或 POSIX 主机。Windows 下 hook 走 `pwsh`，其他平台走 `bash -c`。
