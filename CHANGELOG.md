@@ -4,23 +4,23 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
-## [待发布]
+## [0.4.2] - 2026-12-13
+
+文档、约定与版本标记；运行期行为无变化，安装方式仍为
+`github:techdomain-labs/dspack-loader#v0.4.2`。
 
 ### 文档
 
-- **版本号带 DSH 标记**：`package.json` 的 `version` 改为 `X.Y.Z+dsh<DSH 版本>`（当前 `0.4.2+dsh0.3.0-rc.1`）。`+` 是 SemVer build metadata，不参与排序，`0.4.2` 与 `0.4.2+dsh0.3.0-rc.1` 等价；强制兼容范围仍是 `engines.dsh`，tag 保持 `vX.Y.Z`。README（中英）的 Requirements、`docs/13-distribution.md` 与 AGENTS.md 的发版步骤都已说明“在哪里看”。
-- **历史版本对照表**：`docs/13-distribution.md` 新增 tag → `version` → `engines.dsh` 的对照表（`v0.3.0` 是 `^0.2.1-rc.5`，`v0.4.0`/`v0.4.1` 是 `^0.3.0-rc.1`），并说明原始记录永远在 tag 的 `package.json` 里（`git show v0.4.1:package.json`），表只是索引。
+- **版本号带 DSH 标记**：`package.json` 的 `version` 改为 `X.Y.Z+dsh<DSH 版本>`（本版为 `0.4.2+dsh0.3.0-rc.1`）。`+` 是 SemVer build metadata，不参与排序，`0.4.2` 与 `0.4.2+dsh0.3.0-rc.1` 等价；强制兼容范围仍是 `engines.dsh`，tag 保持 `vX.Y.Z`。README（中英）的 Requirements、`docs/13-distribution.md` 与 AGENTS.md 的发版步骤都已说明“在哪里看”。
+- **历史版本对照表**：`docs/13-distribution.md` 新增 tag → `version` → `engines.dsh` 的对照表（`v0.3.0` 是 `^0.2.1-rc.5`，`v0.4.0`/`v0.4.1`/`v0.4.2` 是 `^0.3.0-rc.1`），并说明原始记录永远在 tag 的 `package.json` 里（`git show v0.4.1:package.json`），表只是索引。
 - **合并前必须人工放行**：AGENTS.md 的「分支与合并」新增硬性门槛——agent 可以切分支、提交、推送、开 PR，但**不得自行合并**（API、`gh pr merge`、本地 `git merge` 都不行）；开完 PR 停下把链接交给用户，用户明确同意后才合并，未表态视为未同意。提交前清单与命令速查同步。
 - **AGENTS.md 增加分支与合并规则**：`Develop` 只收合并提交，开发走**临时需求分支**（用完即删，`feat/` `fix/` `docs/` `chore/` `test/`）→ push → **PR** → 合并（merge commit）→ 删分支；不 force-push `Develop`。远程合并不可用时才退回本地 `git merge --no-ff` 并说明原因。提交前清单与命令速查同步更新；PR 合并已在 `docs/pr-flow` 上实测。
+- **AGENTS.md 细化到各子目录**：根文件新增「子目录规则（按目录自动加载）」一节与目录索引；`lib/`、`tests/`、`docs/`、`examples/` 各自新增一份 `AGENTS.md`，分别约束宿主代码、测试、技术文档与示例包。DSH 会从项目根到会话 cwd 逐级加载 `AGENTS.md`，并在 `read`/`write`/`edit` 进入更深目录后自动补上该级文件，所以目录专属约束就近维护，根文件只保留全局规则。
 
 ### 修复
 
 - **CI 在 Node 22 与 Linux 上跑不起来**：`npm test` 过去带 `--test-isolation=none`，Node 22 直接拒绝（`node: bad option`），两个 Node 22 矩阵 job 连一条用例都没执行；脚本改为 `node --test tests/*.test.mjs`，并删掉已失效的 `test:isolated`（直接传目录在当前 Node 上不可移植）。测试本身不共享状态，按文件独立进程运行即可。
 - **测试里的 Windows 路径字面量**：`tests/registry.test.mjs` 用 `E:/...` 表示“绝对路径”，在 POSIX 上会被 `path.resolve` 解析成 `<cwd>/E:/...`，Ubuntu 两个 job 因此报错。改为用 `path.resolve()` 造平台绝对路径，并把登记表回读的期望值按 `normalizePath` 的 POSIX 形式构造。
-
-### 文档
-
-- **AGENTS.md 细化到各子目录**：根文件新增「子目录规则（按目录自动加载）」一节与目录索引；`lib/`、`tests/`、`docs/`、`examples/` 各自新增一份 `AGENTS.md`，分别约束宿主代码、测试、技术文档与示例包。DSH 会从项目根到会话 cwd 逐级加载 `AGENTS.md`，并在 `read`/`write`/`edit` 进入更深目录后自动补上该级文件，所以目录专属约束就近维护，根文件只保留全局规则。
 
 ## [0.4.1] - 2026-12-13
 
