@@ -6,6 +6,10 @@
 
 ## [待发布]
 
+### 文档
+
+- **AGENTS.md 增加分支与合并规则**：`Develop` 只收合并提交，开发走短命分支（`feat/` `fix/` `docs/` `chore/` `test/`）→ push → PR 或本地 `git merge --no-ff` → 合并后删分支；不 force-push `Develop`。提交前清单与命令速查同步更新。
+
 ### 修复
 
 - **CI 在 Node 22 与 Linux 上跑不起来**：`npm test` 过去带 `--test-isolation=none`，Node 22 直接拒绝（`node: bad option`），两个 Node 22 矩阵 job 连一条用例都没执行；脚本改为 `node --test tests/*.test.mjs`，并删掉已失效的 `test:isolated`（直接传目录在当前 Node 上不可移植）。测试本身不共享状态，按文件独立进程运行即可。
