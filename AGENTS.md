@@ -7,15 +7,15 @@
 1. **改了什么，就更新描述它的文档**（对照下面的「文档地图」）。README 与 README.zh 是成对文件，两边都要改；`docs/*.md` 是中文技术文档，改动要落到对应的那一篇。
 2. **在 `CHANGELOG.md` 最上方新增 `## [待发布]` 段并写一条**，写可观察的行为变化与原因，而不是“修了点东西”。发版时把该段整体改成 `## [X.Y.Z] - YYYY-MM-DD`，改 `package.json` 的 `version`，打同名 tag 并推送；发完就没有「待发布」段，直到下一次变更。
 3. **跑测试**：`npm test`。纯 Node，无依赖，不需要安装。行为改动必须带测试；动了 `lib/client.js` 就必须同步 `tests/client.test.mjs`。
-4. 在**短命分支**上提交，再以 PR 或本地 `git merge --no-ff` 合入 `Develop`（见「分支与合并」）。`Develop` 只接受合并提交，不直接落开发提交。
+4. 在**临时需求分支**上提交，再以 PR 合入 `Develop`（见「分支与合并」）。`Develop` 只接受合并提交，不直接落开发提交。
 
 完成判据：代码和它的文档出现在**同一次提交**里；逐条核对文档中的命令、字段名、路径、默认值是否与改动后的行为一致——不只是链接没坏。
 
 ## 分支与合并
 
 - `Develop` 是集成分支：只收合并提交。**不直接在 `Develop` 上开发提交，也不 force-push 它。**
-- 每个任务从最新 `Develop` 切一条短命分支，命名 `<type>/<slug>`，`type` 用 `feat` / `fix` / `docs` / `chore` / `test`（例：`fix/ci-node22`、`docs/branch-flow`）。
-- 流程：分支上提交 → `git push -u origin <branch>` → GitHub 开 PR（或本地 `git merge --no-ff <branch>`）→ 合入 `Develop` → 删除该分支。
+- 每个需求从最新 `Develop` 切一条**临时需求分支**（用完即删，不长期保留），命名 `<type>/<slug>`，`type` 用 `feat` / `fix` / `docs` / `chore` / `test`（例：`fix/ci-node22`、`docs/pr-flow`）。
+- 流程：分支上提交 → `git push -u origin <branch>` → GitHub 开 **PR** → 评审/自检 → 合并 PR（merge commit）→ 删除该分支。远程合并走不通时才退回本地 `git merge --no-ff`，并在提交说明里写明原因。
 - 合并前在同一分支上跑 `npm test`；合并后再确认 `Develop` 的 CI 为绿。
 - 例外只有一种：用户明确要求“直接提交”，此时才在 `Develop` 上提交，并在提交说明里写明原因。
 
@@ -69,11 +69,12 @@ DSH 本身就会按目录加载 `AGENTS.md`：项目根（`.git`）到会话 cwd
 npm test                              # 全量
 node --test tests/loader.test.mjs     # 单个文件
 
-# 日常：短命分支 → 合并回 Develop
+# 日常：临时需求分支 → PR → 合并回 Develop
 git switch -c fix/some-bug            # 从最新 Develop 切
-git push -u origin fix/some-bug       # 开 PR；或本地合并：
-git switch Develop && git merge --no-ff fix/some-bug && git push
-git branch -d fix/some-bug            # 合并后删除
+git commit -m "fix: ..." && git push -u origin fix/some-bug
+# 推送输出里有开 PR 的链接；有 gh 时也可：gh pr create --base Develop --fill
+# PR 合并（merge commit）后：
+git switch Develop && git pull && git branch -d fix/some-bug
 
 # 发版：改 package.json 的 version，把 CHANGELOG 的「待发布」改成同版本，再打 tag
 git tag -a vX.Y.Z -m "dspack-loader X.Y.Z" && git push origin --tags
