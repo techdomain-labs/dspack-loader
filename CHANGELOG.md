@@ -9,6 +9,8 @@
 ### 文档
 
 - **版本号带 DSH 标记**：`package.json` 的 `version` 改为 `X.Y.Z+dsh<DSH 版本>`（当前 `0.4.2+dsh0.3.0-rc.1`）。`+` 是 SemVer build metadata，不参与排序，`0.4.2` 与 `0.4.2+dsh0.3.0-rc.1` 等价；强制兼容范围仍是 `engines.dsh`，tag 保持 `vX.Y.Z`。README（中英）的 Requirements、`docs/13-distribution.md` 与 AGENTS.md 的发版步骤都已说明“在哪里看”。
+- **历史版本对照表**：`docs/13-distribution.md` 新增 tag → `version` → `engines.dsh` 的对照表（`v0.3.0` 是 `^0.2.1-rc.5`，`v0.4.0`/`v0.4.1` 是 `^0.3.0-rc.1`），并说明原始记录永远在 tag 的 `package.json` 里（`git show v0.4.1:package.json`），表只是索引。
+- **合并前必须人工放行**：AGENTS.md 的「分支与合并」新增硬性门槛——agent 可以切分支、提交、推送、开 PR，但**不得自行合并**（API、`gh pr merge`、本地 `git merge` 都不行）；开完 PR 停下把链接交给用户，用户明确同意后才合并，未表态视为未同意。提交前清单与命令速查同步。
 - **AGENTS.md 增加分支与合并规则**：`Develop` 只收合并提交，开发走**临时需求分支**（用完即删，`feat/` `fix/` `docs/` `chore/` `test/`）→ push → **PR** → 合并（merge commit）→ 删分支；不 force-push `Develop`。远程合并不可用时才退回本地 `git merge --no-ff` 并说明原因。提交前清单与命令速查同步更新；PR 合并已在 `docs/pr-flow` 上实测。
 
 ### 修复
