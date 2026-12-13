@@ -8,9 +8,11 @@ import path from 'node:path'
 import test from 'node:test'
 import { DspackManager } from '../lib/loader.js'
 import { parsePack } from '../lib/manifest.js'
+import { renderStatus } from '../lib/tools.js'
 import {
   answerConfirm,
   answerTrust,
+  agentMarkdown,
   commandMarkdown,
   createFakeCtx,
   makePack,
@@ -213,6 +215,43 @@ test('list and status text show a declared icon and its existence', async (t) =>
 
   const rendered = registry.tools.get('dspack_list').output.render({}, manager.listPacks())
   assert.match(rendered[0].text, /icon: .*icon\.svg \(present\)/)
+})
+
+test('status detail lists skills, commands and hooks, not only MCP servers and agents', async (t) => {
+  const root = await makePack(t, {
+    name: 'all-caps',
+    files: {
+      'skills/one/SKILL.md': skillMarkdown('one'),
+      'skills/two/SKILL.md': skillMarkdown('two'),
+      'com.deepseek.dsh/agents/helper.agent.md': agentMarkdown('helper'),
+      'com.deepseek.dsh/commands/go.md': commandMarkdown('go'),
+      'com.deepseek.dsh/hooks/hooks.json': {
+        version: 1,
+        hooks: { 'session/created': [{ command: 'node hook.mjs' }] },
+      },
+    },
+  })
+  const parsed = await parsePack(root)
+  const { manager } = await setupManager(t, [
+    recordFor(parsed, { skills: true, agents: true, commands: true, hooks: true }),
+  ])
+
+  const pack = manager.packStatus('all-caps').pack
+  assert.deepEqual(pack.skills, ['one', 'two'])
+  assert.deepEqual(pack.agents.map((agent) => agent.name), ['helper'])
+  assert.deepEqual(pack.commands, ['go'])
+  assert.deepEqual(pack.hooks.map((hook) => `${hook.event}: ${hook.command}`), ['session/created: node hook.mjs'])
+
+  const text = renderStatus({ pack })
+  assert.match(text, /skills \(2\):\n  - one\n  - two/)
+  assert.match(text, /agents \(1\):/)
+  assert.match(text, /commands \(1\):\n  - \/go/)
+  assert.match(text, /hooks \(1\):\n  - session\/created: node hook\.mjs/)
+
+  const commandText = manager.formatStatus('all-caps')
+  assert.match(commandText, /skill: one/)
+  assert.match(commandText, /command: \/go/)
+  assert.match(commandText, /hook: session\/created: node hook\.mjs/)
 })
 
 test('the panel path inspects a directory without registering it', async (t) => {
