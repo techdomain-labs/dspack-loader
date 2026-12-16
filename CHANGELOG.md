@@ -4,6 +4,31 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [待发布]
+
+### 文档
+
+- **重写中英文 README**：两版现在使用同一套结构——居中标题与简介、安装和 DSH
+  兼容版本、快速开始、自建插件包、会话命令、通过 AI 使用，最后是标明为技术实现
+  文档的路径索引。首段说明本加载器与 Claude Code、Codex 类似的插件加载方式，并
+  链接到所遵循的 Agent Plugins 1.0 规范；实现细节集中指向 `docs/`。同时把 DSH
+  兼容范围改正为 `^0.3.0-rc.1`（`<0.4.0`），并补全信任弹窗的默认勾选项，避免
+  “更新版本都可安装”和“默认只关执行面”的误读。运行期行为无变化。
+- **明确贡献流程的审核顺序**：`AGENTS.md` 的提交前约定写明，在临时需求分支提交
+  完毕后先停下来等待用户人工审核，再以 PR 合入 `Develop`；与「PR 开完后等待审核、
+  明确同意才合并」的既有规则保持同一语义，避免被误读为提交后自动进入 PR 合并。
+- **补全 Agent 文档并修正旧契约**：`docs/04-agents.md` 现在按“文件发现 →
+  `agentIndex` → `dspack_delegate` 动态说明 → 会话 preset / 子代理注入 → 两种调用
+  入口 → `startActivation`”完整说明模型如何看到 agent、短名为何只能用于自然语言、
+  prompt 注入时机和子代理的结果回传。同步修正 `SPEC.md` 中 DSH 0.3.0 已移除的
+  `request` 包装，并让 `docs/01`、`docs/08`、`docs/10`、`docs/11` 对动态工具说明、
+  显式 `tools` 下的 restrict/guard 与省略 `tools` 时的边界保持一致。文档同时如实
+  记录两项核对发现：`maxDepth: 1` 只约束本次创建、不是持久策略（继承的
+  `subagent` / `subagent_fork` 按自己的配置或 Host 设置判断，`workflow` 的启动
+  路径不传 `maxDepth`）；`TOOL_NAMES` 对 `fs` / `schedule` 的映射落后于
+  DSH 0.3.0-rc.1 的实际工具名，会影响子代理的 allow。运行期行为无变化，后两项留待
+  单独处理。
+
 ## [0.4.2] - 2026-12-13
 
 文档、约定与版本标记；运行期行为无变化，安装方式仍为

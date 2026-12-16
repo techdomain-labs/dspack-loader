@@ -10,7 +10,7 @@ DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加�
 | [01-architecture.md](01-architecture.md) | 加载器在 DSH 里的位置、启动/组合链路、生命周期、注册点总表、实现选择与偏差 |
 | [02-skills.md](02-skills.md) | Skills：Provider 契约、目录扫描、层与优先级、目录（catalog）发布 |
 | [03-mcp.md](03-mcp.md) | MCP：`mcp.json`、两种传输、`mcp-http` 与 `mcp-stdio` 的区别、工具命名 |
-| [04-agents.md](04-agents.md) | Agents：会话模式 preset、子代理模式注入、工具裁剪、`dspack_delegate` |
+| [04-agents.md](04-agents.md) | Agents：从文件到索引、模型可见的动态委派说明、会话 preset、子代理启动与注入、工具裁剪、`dspack_delegate` |
 | [05-commands.md](05-commands.md) | Commands：模板渲染、注册、执行路径、与工具的区别 |
 | [06-hooks.md](06-hooks.md) | Hooks：事件表、信封、决策、子进程与安全边界 |
 | [07-trust-and-registry.md](07-trust-and-registry.md) | 登记记录、指纹、启动对账、`needs-review`、原子写 |

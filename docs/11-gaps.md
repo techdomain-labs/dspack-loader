@@ -20,6 +20,7 @@ live 传输、真实子进程与 POSIX 行为仍需人工验收。
 | **B. 验证缺口** | 12 | 配置/决策/多包行为有自动化覆盖；GUI、live 传输、POSIX 仍需人工 |
 | **C. 刻意偏差** | 9 | 全部已文档化 |
 | **D. 规范延期/不做** | 8 | 与 SPEC §10 一致，不算缺口 |
+| **F. 文档核对新发现** | 2 | 2026-12-16 对照 DSH 0.3.0-rc.1 发现；只改文档，未改运行时代码 |
 
 验证命令：
 
@@ -143,8 +144,7 @@ npm test        # 64 个 node:test 用例，不需要启动 Harness
 | # | 偏差 | 原因 | 记录位置 |
 |---|---|---|---|
 | C1 | skill Provider 返回 `complete: true`（规范写 `false`） | 本机 Harness 只对完整快照发布 catalog | [02-skills.md](02-skills.md) |
-| C2 | `expose: subagent` 额外加 `tools.guard` 拒绝委派 | `restrict` 不过滤本层，而委派工具装在本层 | [04-agents.md](04-agents.md) |
-| C3 | 会话 preset 的工具裁剪用独立模块 `gate.js` 挂载 | 只过滤继承层 + 避免 HMR 重启 | [01-architecture.md](01-architecture.md) |
+| C3 | 会话 preset 的工具裁剪用独立模块 `gate.js` 挂载 | 避免 HMR 重启；deny 名单只从无作用域全局视图计算 | [01-architecture.md](01-architecture.md) |
 | C4 | MCP 用 `ctx.plugin` 而非 `ctx.loader.create` | 避免无主条目导致插件切换必须重启 | [03-mcp.md](03-mcp.md) |
 | C5 | 省略 plan-mode 组 | 规范要求默认工具集排除 plan mode | [04-agents.md](04-agents.md) |
 | C6 | `session/created` 无 `source`；`agent/turn-stopping` 无 `step` | 本机事件不提供该事实 | [06-hooks.md](06-hooks.md) |
@@ -176,6 +176,16 @@ npm test        # 64 个 node:test 用例，不需要启动 Harness
 | P1 | B11 POSIX 验证 | 路径与 shell 分支完全未跑过 | S–M |
 | P2 | B12 `model` route 预检 | 改善首次委派失败的可读性 | M |
 | P3 | A7 设置页 UI | 独立前端工程，规范本身延期 | L |
+
+## F. 文档核对新发现（2026-12-16）
+
+以下两项是补充 Agent 文档时按 DSH `0.3.0-rc.1` 的包契约逐项对照得到的当前实现
+偏差；本次只如实记录，没有修改运行时代码。
+
+| # | 偏差 | 后果 | 记录位置 |
+|---|---|---|---|
+| F1 | `lib/agents.js` 的 `TOOL_NAMES` 与 DSH `0.3.0-rc.1` 实际工具名漂移：`fs` 少了 `apply_patch` / `read_image`，`schedule` 仍是 `schedule_delete` / `schedule_update`，漏了 `schedule_view` / `schedule_edit` | session preset 自己挂整个插件行，gate 的 deny 名单只来自无作用域全局视图、不含这些行的工具名，所以它们通常不受影响；`expose: subagent` 显式 `tools` 的 `restrict({ allow })` 会漏掉未映射的真实工具（`[fs]` 少 `apply_patch` / `read_image`，`[schedule]` 只剩 `schedule_create` / `schedule_list`） | [04-agents.md](04-agents.md) 第 7 节 |
+| F2 | `expose: subagent` 只在 `tools` **显式声明**时才进入收口：`restrict` 仅在筛选后的 allow 非空时调用，`guard` 在显式 `tools` 时总是安装；省略 `tools` 时 `injectChild()` 在裁剪前直接返回。`startActivation({ maxDepth: 1 })` 是本次创建 child 的深度检查，不是子会话后续调用的持久限制：继承的 `subagent` / `subagent_fork` 按自己的配置或 Host `subagent.maxDepth`（默认 1，可调高）判断，`workflow` 的 DSH 0.3.0-rc.1 启动路径不传 `maxDepth`、不受它限制 | 省略 `tools` 时子代理会继承父组合工具：`subagent` / `subagent_fork` 在深度上限仍为默认 1 时拒绝继续，但 Host 调高后可继续；`workflow` 即使保持默认也能从 depth 1 启动更深的子会话。`dspack_delegate` 每次由加载器传 `maxDepth: 1`，所以在子会话中会被拒绝。显式 `tools` 且 `restrict` 成功时四个委派工具已被遮住，guard 是 allow 为空/调用异常时的补充拒绝，不是 `restrict` 的唯一替代 | [04-agents.md](04-agents.md) 第 5 节 |
 
 ---
 
