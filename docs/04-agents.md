@@ -15,9 +15,10 @@ DSH `0.3.0-rc.1` 的 `dsh-tools` / `dsh-agent` / `dsh-subagent` 契约。
 | `expose: session` 的模型可见面 | 除了出现在上表，还注册为 Agent Preset；用户以该模式新建会话后，正文成为系统提示中的 persona，按 `tools` 配置挂载/裁剪工具 |
 | `expose: subagent` 的模型可见面 | 不出现在会话模式选择器；父会话模型只在 `dspack_delegate` 的工具说明中看到它。完整 instructions 只在子会话创建后注入子会话，不进入父会话上下文 |
 | 每个 agent 是单独的工具吗？ | 不是。所有 agent 共用全局的 `dspack_delegate`；agent 本身只作为该工具说明中的一项 |
-| 没有可委派 agent 时？ | 不注册 `dspack_delegate`；新增 agent 后重新注册，集合变化时替换工具定义 |
+| 没有可委派 agent 时？ | 不注册 `dspack_delegate`、`dspack_send_message`、`dspack_list_conversations`；新增 agent 后重新注册，集合变化时替换工具定义 |
 | 可以只说短名吗？ | 自然语言可以，例如“让 fixer-test 检查……”；模型看到说明后应补全为 `<packId>/<name>`。工具参数只接受**完整引用**，没有短名解析或模糊匹配 |
 | 怎么启动子会话？ | `dspack_delegate` 和 `/dspack delegate` 最终都调用 `manager.delegate()`，再调用 `ctx.subagents.startActivation({ provider: 'spawn', … })` |
+| 怎么在同一个子会话里继续？ | 用 `dspack_send_message` 传 `agent` + `subagentId` + `message`；`dspack_list_conversations` 列出已有可继续会话；每次都调用 `dspack_delegate` 只会新建会话 |
 | 调用会等子代理做完吗？ | 不会。`startActivation` 接受后立即返回 `accepted` 与子会话 id；结果之后由 DSH 以完成通知送回父会话 |
 
 ## 总体链路
@@ -29,7 +30,7 @@ pack/com.deepseek.dsh/agents/<name>.agent.md
   └─ 两类都进入 agentIndex：key = <packId>/<name>
         │ refreshAgentIndex
         ▼
-  syncDelegateTool → 重新生成 dspack_delegate 描述中的 Available agents
+  syncDelegationTools → 生成 dspack_delegate 描述中的 Available agents，并注册续聊工具
         │
         ├─ 模型：看到工具定义 → 选择调用 dspack_delegate { agent, prompt }
         └─ 人：输入 /dspack delegate <packId>/<name> <prompt>
@@ -91,7 +92,7 @@ pack/com.deepseek.dsh/agents/<name>.agent.md
 ### 2.1 `dspack_delegate` 的动态工具说明
 
 加载器不创建 `fixer-test` 这样的独立工具。它只维护一个 `dspack_delegate`，每次
-`agentIndex` 变化时由 `syncDelegateTool()` 生成新的说明：
+`agentIndex` 变化时由 `syncDelegationTools()` 生成新的说明：
 
 ```text
 Run one agent declared by a dspack pack as a child session and return its durable child id.
@@ -302,6 +303,47 @@ const activation = await ctx.subagents.startActivation({
   也没有深度检查，因此它不受这个设置的限制。调用 `dspack_delegate` 则每次都重新传
   `maxDepth: 1`，会因深度 2 超限被拒绝。
 
+### 4.5 续聊已有子会话：`dspack_send_message` 与 `dspack_list_conversations`
+
+**`dspack_delegate` 每次都新建会话**：同一个 agent 再调用一次也是新的 `childId` 与
+空对话，不会自动带上一轮的上下文。要在同一个子会话里反复做事，用
+`dspack_send_message` 传已有 `subagentId`；想另起一件事就再用 `dspack_delegate`
+开新会话。模型按用户的话（“继续刚才那个”还是“另开一个”）选工具。
+
+两个新工具只在存在可委派 agent 时与 `dspack_delegate` 一起注册（同一个
+`syncDelegationTools()`），没有新的斜杠命令：
+
+| 工具 | 参数 | 作用 |
+|---|---|---|
+| `dspack_list_conversations` | `agent?`（`<packId>/<name>` 过滤）、`limit?`（默认 50） | 列出当前已加载 dspack agent 的可继续子会话 |
+| `dspack_send_message` | `agent`、`subagentId`、`message` | 给已有子会话再发一条消息 |
+
+`dspack_list_conversations` 调用 `ctx.subagents.listDescendants(parent.id, signal)`，
+只保留同时满足这些条件的行：`kind: 'child'`、`mode: 'continuable'`、`label` 是
+`agentIndex` 里的完整 dspack 引用。返回
+`{ conversations: [{ subagentId, agent, name?, activity }], total }`，顺序是 DSH
+catalog 顺序；`activity` 为 `running` | `inactive`。它不恢复、不创建任何 Agent。
+已卸载（不在 `agentIndex`）的 agent 的旧会话不再列出，也不能经本工具继续。
+
+`dspack_send_message` 先做与列表相同的归属校验：目标必须在**当前调用方**的 catalog
+里、可继续、且 `label` 等于传入的 `agent`；否则拒绝且不发送。然后调用：
+
+```js
+const messageId = await ctx.subagents.sendMessage(
+  parent,
+  subagentId,
+  [{ type: 'text', text: message }],
+  { signal },
+)
+```
+
+- 运行中的子会话在下一步收到（steer）；空闲或已结束的子会话开始新一轮，必要时由
+  DSH 冷恢复它持久化的 Session。DSH 进程重启后同样可恢复。
+- 返回 `{ subagentId, agent, status: 'accepted', messageId }`，只是接收确认；回复和
+  `dspack_delegate` 一样会在稍后作为完成通知回到本会话。
+- 不新建会话、不改写会话的工具范围；消息发送仍受 DSH 的树权限、容量与 session
+  持久化约束（父会话的树根需在线）。
+
 ## 5. `expose: subagent`：子会话创建后如何注入
 
 `subagent` 是默认值，**不注册 Agent Preset**，也不出现在会话模式选择器。加载时它只
@@ -312,10 +354,16 @@ const activation = await ctx.subagents.startActivation({
 DSH 的 `agent/created` 是 **serial 且会被等待**的事件，会在释放子会话排队输入前等
 监听器完成。加载器在 `installChildInjection()` 中监听它：
 
-1. 用 `agent.id` 在 `pendingChildren` 里取本次记录；没有匹配就什么都不做（其它来源
-   创建的 Agent 不受影响）。
-2. 匹配后删除 pending 记录，调用 `injectChild(pending, agent)`。
-3. 通过 `agent.ctx.inject(['tools', 'systemPrompt'], childCtx => …)` 在子作用域注册：
+1. 新建：用 `agent.id` 在 `pendingChildren` 里取本次记录；匹配后删除并调用
+   `injectChild(pending, agent)`。
+2. 冷恢复：没有 pending 且事件 `source === 'resume'` 时，读取该 Session 的
+   `subagent` 投影（`mode: 'continuable'` 的 `label`），用它在 `agentIndex` 里找回
+   当前 dspack 定义并调用 `injectChild`。`expose: session` 的子会话 header
+   `agentPreset` 等于自己的 `<packId>.<name>`，由 DSH 按 preset 恢复，这里跳过
+   （子代理模式也会记录父方 preset，不能只看该字段是否存在）。冷恢复按当前索引的
+   定义重新注入。
+3. 其它来源的 Agent 与其它 `source` 不做任何事。
+4. 通过 `agent.ctx.inject(['tools', 'systemPrompt'], childCtx => …)` 在子作用域注册：
 
 ```js
 childCtx.systemPrompt.section({
@@ -370,7 +418,7 @@ guard，且 `maxDepth: 1` 只约束本次创建，不能当作子会话永久的
 | 加载包 | `agentPresets.register` 挂载 preset；失败记诊断 | 只记录定义并进入索引 | 重建索引后同步，下一次模型步骤可见 |
 | 新会话选择 | 用户可在模式选择器选 `<packId>.<name>`；新 Agent 使用当前 revision | 不可见 | 两类都在说明的 `Available agents` 中 |
 | 委派 | 传 `agentPreset`，DSH 用该专用 preset 组合子会话 | 继承父组合；`agent/created` 匹配并注入 | 同上；每次调用精确查索引 |
-| `rescan` | 注销旧 preset、注册新定义；已有 live Agent 保留旧 revision | 替换定义；下一次委派使用新定义 | `refreshAgentIndex()` → `syncDelegateTool()` |
+| `rescan` | 注销旧 preset、注册新定义；已有 live Agent 保留旧 revision | 替换定义；下一次委派使用新定义 | `refreshAgentIndex()` → `syncDelegationTools()` |
 | `disable` / 卸载 | 注销 preset，从索引移除 | 从索引移除；不再可委派 | 描述更新；无剩余 agent 时撤销工具 |
 | `enable` | 重新注册 preset | 重新进入索引 | 重新生成说明 |
 
@@ -470,6 +518,11 @@ You are a code reviewer. ...
   静默忽略、按默认模型处理，而不是在加载期报错。
 - **spawn 不带父对话。** 需要父会话上下文时，应在 `prompt` 里明确给出；任务结果只在
   子会话结束后回到父会话，不会把子会话的完整工具输出和推理过程带回来。
+- **续聊只认当前已加载的 dspack agent。** `dspack_send_message` 与
+  `dspack_list_conversations` 通过 `listDescendants` 读调用方的 subagent catalog，
+  并按 `agentIndex` 过滤；`label` 匹配不到当前定义、agent 被禁用/卸载或会话不是
+  `continuable` 时，列表不显示，发送会被拒绝。`listDescendants` 依赖 DSH 的
+  session query / catalog 服务，缺失时工具返回错误而不是猜测目标。
 - **省略 `tools` 的再委派边界。** 显式 `tools` 时有 guard；省略时既无 guard 也无
   `restrict`。本加载器传给 `startActivation` 的 `maxDepth: 1` 只约束本次创建的
   child，不是持久策略；继承的 `subagent` / `subagent_fork` 按自己的配置/Host
@@ -487,8 +540,10 @@ You are a code reviewer. ...
 ## 9. 源码与验证索引
 
 - 解析、工具映射、preset 构造：[`lib/agents.js`](../lib/agents.js)、[`tests/agents.test.mjs`](../tests/agents.test.mjs)
-- 索引、动态工具注册、`delegate()`、`agent/created` 注入：[`lib/loader.js`](../lib/loader.js)
-- `dspack_delegate` schema 与说明生成：[`lib/tools.js`](../lib/tools.js)
+- 索引、动态工具注册、`delegate()`、`sendMessage()`、`listConversations()`、
+  `agent/created` 注入（含 resume）：[`lib/loader.js`](../lib/loader.js)
+- 三个委派/续聊工具的 schema 与说明生成：[`lib/tools.js`](../lib/tools.js)
+- 委派、续聊、列表与冷恢复注入的假 ctx 测试：[`tests/delegation.test.mjs`](../tests/delegation.test.mjs)
 - preset 全局工具 deny 门禁：[`gate.js`](../gate.js)
 - 缺口、验证状态：[`docs/11-gaps.md`](11-gaps.md)
 - 命令与输出示例：[`docs/08-surface.md`](08-surface.md)

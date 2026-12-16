@@ -32,6 +32,7 @@ across those versions either.
 | `skills.test.mjs` | One-level discovery, kebab-case validation, within-pack duplicates, cross-pack conflict resolution, shadowed provider behavior |
 | `mcp.test.mjs` | `mcp.json` stdio/HTTP/SSE parsing, trust keys, `cwd` containment, `serverName` namespacing |
 | `agents.test.mjs` | `.agent.md` validation, abstract tool vocabulary, model spec, session-preset rows and `dspack-gate` allow list |
+| `delegation.test.mjs` | `dspack_delegate` starts a fresh spawn child per call; `dspack_send_message` conversation-ownership checks and delivery; `dspack_list_conversations` filtering and limit; delegation tools follow the loaded agent set; cold-resume re-injection (and preset-backed children left alone) |
 | `commands.test.mjs` | Command file validation and `$ARGUMENTS` / `$1` / `$$` rendering, registration and follow-up turn; the nine `/dspack*` slash commands, including whitespace-only input |
 | `hooks.test.mjs` | `hooks.json` validation (events, matcher, timeout, `cwd`, `onError`, env), pre/post aggregation and decision mapping |
 | `diff.test.mjs` | Declared-surface collection, re-registration diff, “no changes”, capability grant diff |

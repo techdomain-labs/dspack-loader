@@ -92,7 +92,7 @@ hooks (2):
 
 ### `dspack_delegate`
 
-> 把任务交给某个 dspack agent 的子会话。
+> 把任务交给某个 dspack agent 的**新**子会话。
 
 参数：
 
@@ -130,6 +130,67 @@ hooks (2):
 作为消息回到本会话，要用它的结果，就继续与模型对话。模型工具与
 `/dspack delegate` 最终调用同一个 `manager.delegate()`，再经
 `ctx.subagents.startActivation({ provider: 'spawn', … })` 启动子会话。
+
+**每次调用都新建会话**：同一个 `agent` 再调一次也是新的 `childId`，收不到上一次的
+对话。要续同一个会话，用下面两个工具。
+
+### `dspack_list_conversations`
+
+> 列出当前会话下、当前已加载 dspack agent 的可继续子会话。
+
+参数：
+
+| 参数 | 含义 |
+|---|---|
+| `agent?` | 只列某个 `<packId>/<name>` 的会话 |
+| `limit?` | 最多返回多少条；默认 50 |
+
+返回 `{ conversations: [{ subagentId, agent, name?, activity }], total }`。
+`activity` 为 `running` | `inactive`；顺序是 DSH subagent catalog 顺序。
+只包含可继续（`continuable`）的、`label` 属于当前已加载 dspack agent 的子会话；
+diagnostic 行、one-shot、外部会话和其它来源的会话不会出现。
+
+```text
+（你对模型说）列出 fixer 的会话
+（模型调用）dspack_list_conversations { "agent": "acme-review/fixer" }
+
+（渲染）dspack · 1 subagent conversation(s)
+        339e96ee-…  acme-review/fixer  [inactive]  name: agent-1
+```
+
+### `dspack_send_message`
+
+> 给已有 dspack 子会话再发一条消息，继续同一个会话。
+
+参数：
+
+| 参数 | 含义 |
+|---|---|
+| `agent` | `<packId>/<name>`；必须与该会话的 `label` 一致 |
+| `subagentId` | 上次 `dspack_delegate` 或 `dspack_list_conversations` 返回的 id |
+| `message` | 完整、自包含的后续消息 |
+
+目标必须在当前调用方的 subagent catalog 里、可继续、且属于这个 agent；不满足就
+报错，不会发出去。运行中的子会话在下一步收到消息；空闲或已结束的会开启新一轮，
+必要时由 DSH 冷恢复其持久化 Session。结果要到稍后的完成通知里才有。
+
+```text
+（你对模型说）继续刚才那个 fixer 会话，再检查一遍 src/app.ts
+（模型调用）dspack_send_message {
+  "agent": "acme-review/fixer",
+  "subagentId": "339e96ee-…",
+  "message": "Re-check src/app.ts and report only new findings."
+}
+```
+
+返回：
+
+```json
+{ "subagentId": "339e96ee-…", "agent": "acme-review/fixer", "status": "accepted", "messageId": "msg-…" }
+```
+
+这两个工具只在存在可委派 agent 时注册；没有新的斜杠命令，`/dspack delegate` 仍只
+新建会话。
 
 ## 斜杠命令
 
@@ -239,6 +300,7 @@ hooks (2):
 | 单包详情 | ✅ 说“看下 acme-review 详情” → `dspack_status` | `/dspack status acme-review` |
 | 重扫 | ✅ 说“重扫 acme-review” → `dspack_rescan` | `/dspack rescan acme-review` |
 | 用某个 agent | ✅ 说“让 fixer 去检查 README” → `dspack_delegate` | `/dspack delegate acme-review/fixer 检查 README` |
+| 在同一个子会话里继续 | ✅ 说“继续刚才那个 fixer 会话” → `dspack_send_message`（先 `dspack_list_conversations` 找 id） | 无斜杠命令；由模型调用 |
 | 登记 / 授权 / 删除 | ❌ **模型没有这些工具** | 只能 `/dspack add`、`/dspack remove` |
 
 **为什么“说一句就行”**：有可委派 agent、且当前会话的工具范围能看到它时，
@@ -391,4 +453,5 @@ Web GUI 的左侧栏多一个 **dspack-loader** 入口，和「自动化任务�
 | 让模型自查“现在挂载了什么” | 模型工具（对模型说一句即可） |
 | 人要看状态 | 左侧栏 **dspack 面板**（一屏看全），或 `/dspack list` / `/dspack status` |
 | 登记、复核、删除 | 只有斜杠命令（需要人类确认） |
-| 让某个 dspack agent 干活 | 模型 `dspack_delegate`，或 `/dspack delegate` |
+| 让某个 dspack agent 干一件新活 | 模型 `dspack_delegate`，或 `/dspack delegate` |
+| 继续某个已有 dspack 子会话 | 模型 `dspack_list_conversations` → `dspack_send_message` |

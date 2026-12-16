@@ -262,6 +262,11 @@ plan mode 本来就不在这份词表里。`tools` 省略时的实际可见工�
     只有每次固定传 `maxDepth: 1` 的 `dspack_delegate` 会因深度 2 被拒。
   不出现在任何用户选择器。实际边界见 [04-agents.md](docs/04-agents.md) 与
   [11-gaps.md](docs/11-gaps.md) 的 F 节。
+- 冷恢复（`agent/created` 的 `source: 'resume'`）：没有 pending 记录时，从 Session 的
+  `subagent` 投影读取 descriptor 的 `label`，在当前 `agentIndex` 找回 dspack 定义并
+  重新执行上面的注入。`expose: session` 子会话的 header `agentPreset` 等于自己的
+  `<packId>.<name>` 时由 DSH 按 preset 恢复，加载器不重复注入（子代理模式也会记录
+  父方 preset，所以不能只看 `agentPreset` 是否存在）。
 
 工具名映射的当前实现另有已知漂移：`TOOL_NAMES.fs` 少了 DSH 0.3.0-rc.1 的
 `apply_patch` / `read_image`，`TOOL_NAMES.schedule` 仍使用不存在的
@@ -300,6 +305,21 @@ plan mode 本来就不在这份词表里。`tools` 省略时的实际可见工�
   成功时四个工具已不可见，guard 是跳过 restrict / 调用异常时的补充）；省略
   `tools` 时没有 guard/`restrict`。加载器每次调用都传的 `maxDepth: 1` 只检查本次
   要创建的 child，不是对子会话后续所有调用的持久限制（见上）。
+- **每次 `dspack_delegate` 都新建会话**，同一个 agent 也不复用上次的 `childId`。
+- `dspack_list_conversations({ agent?, limit? })`：调用
+  `ctx.subagents.listDescendants(parent.id, signal)`，只保留 `kind: 'child'`、
+  `mode: 'continuable'` 且 `label` 在当前 `agentIndex` 里的行；返回
+  `{ conversations: [{ subagentId, agent, name?, activity }], total }`（`limit` 默认
+  50）。只读，不恢复或创建 Agent；已卸载 agent 的会话不再列出。
+- `dspack_send_message({ agent, subagentId, message })`：先用上面的 `listDescendants`
+  结果校验目标在当前调用方 catalog 里、`mode: 'continuable'` 且 `label === agent`，
+  不匹配就报错且不发送；再调用
+  `ctx.subagents.sendMessage(parent, subagentId, [{ type: 'text', text: message }], { signal })`。
+  运行中的子会话在下一步收到；空闲或已结束的由 DSH 冷恢复持久 Session（含进程重启）。
+  返回 `{ subagentId, agent, status: 'accepted', messageId }`，回复仍以完成通知送回。
+- 「存在可委派 agent 时注册」同时适用于上述三个工具；会话列表与续聊都没有斜杠命令。
+  `dspack_send_message` 触发 `expose: subagent` 冷恢复时，由前述 resume 注入路径
+  重新注入指令和工具限制。
 
 ### 5.4 Commands（DSH 原生）
 
@@ -516,6 +536,8 @@ unload(loader)
 | `dspack_status` | `id` | 单包详情与诊断 |
 | `dspack_rescan` | `id?` | 重扫一个或全部包 |
 | `dspack_delegate` | `agent`, `prompt` | 委派给某个 dspack agent |
+| `dspack_send_message` | `agent`, `subagentId`, `message` | 给已有 dspack 子会话再发消息（续聊） |
+| `dspack_list_conversations` | `agent?`, `limit?` | 列出可继续的 dspack 子会话 |
 
 用户命令：
 

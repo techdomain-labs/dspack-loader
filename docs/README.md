@@ -10,7 +10,7 @@ DSH 原生能力。本目录按能力拆开说明：每个部分都写清 **加�
 | [01-architecture.md](01-architecture.md) | 加载器在 DSH 里的位置、启动/组合链路、生命周期、注册点总表、实现选择与偏差 |
 | [02-skills.md](02-skills.md) | Skills：Provider 契约、目录扫描、层与优先级、目录（catalog）发布 |
 | [03-mcp.md](03-mcp.md) | MCP：`mcp.json`、两种传输、`mcp-http` 与 `mcp-stdio` 的区别、工具命名 |
-| [04-agents.md](04-agents.md) | Agents：从文件到索引、模型可见的动态委派说明、会话 preset、子代理启动与注入、工具裁剪、`dspack_delegate` |
+| [04-agents.md](04-agents.md) | Agents：从文件到索引、模型可见的动态委派说明、会话 preset、子代理启动与注入、工具裁剪、`dspack_delegate`、续聊与冷恢复注入 |
 | [05-commands.md](05-commands.md) | Commands：模板渲染、注册、执行路径、与工具的区别 |
 | [06-hooks.md](06-hooks.md) | Hooks：事件表、信封、决策、子进程与安全边界 |
 | [07-trust-and-registry.md](07-trust-and-registry.md) | 登记记录、指纹、启动对账、`needs-review`、原子写 |
@@ -43,10 +43,10 @@ dspack 目录                           ← plugin.json + skills/ + mcp.json + c
 ctx.skills.registerProvider()         每个包一个 Provider：dspack:<packId>
 ctx.plugin(McpClient, cfg)            每台 server 一个子 fiber
 ctx.agentPresets.register(preset)     expose: session 的 agent
-agent/created → section + restrict    expose: subagent 的 agent
+agent/created → section + restrict    expose: subagent 的 agent（新建或冷恢复）
 ctx.commands.register({...})          包内每个 .md 命令
 ctx.on('<event>', handler)            hooks（子进程）
-ctx.tools.register(...)               dspack_list / status / rescan / delegate
+ctx.tools.register(...)               dspack_list / status / rescan / delegate / send_message / list_conversations
 ```
 
 ## 快速使用
@@ -63,7 +63,8 @@ ctx.tools.register(...)               dspack_list / status / rescan / delegate
 /dspack delegate acme-review/fixer 修复 xxx    以该 agent 开子会话
 ```
 
-模型侧对应 `dspack_list` / `dspack_status` / `dspack_rescan` / `dspack_delegate`；
+模型侧对应 `dspack_list` / `dspack_status` / `dspack_rescan` / `dspack_delegate`，
+以及 `dspack_send_message` / `dspack_list_conversations`（续聊已有子会话）；
 **新增、删除、授权只对人类开放**，模型没有这些入口。
 
 Web GUI 里还有第三个面：左侧栏 **dspack-loader** 入口，一屏看全所有包，并可直接
