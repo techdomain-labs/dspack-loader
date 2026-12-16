@@ -54,14 +54,50 @@ test('a duplicate skill name inside one pack keeps the first and reports it', as
   assert.ok(discovered.diagnostics.some((entry) => /duplicate skill "same"/.test(entry.message)))
 })
 
-test('readSkill exposes whenToUse and invocation flags', async (t) => {
+test('readSkill exposes invocation flags and ignores whenToUse', async (t) => {
   const root = await makePack(t, { name: 'skills' })
   await writeFiles(root, {
     'skills/read/SKILL.md': '---\nname: read\ndescription: Read a file\nwhenToUse: when asked.\ndisable-model-invocation: true\nuser-invocable: false\n---\n\nBody.\n',
   })
   const read = await readSkill(path.join(root, 'skills/read/SKILL.md'), 'read', path.join(root, 'skills/read'))
-  assert.equal(read.skill.whenToUse, 'when asked.')
   assert.deepEqual(read.skill.invocation, { modelInvocable: false, userInvocable: false })
+  assert.equal('whenToUse' in read.skill, false)
+})
+
+test('listed skill candidates omit whenToUse', async (t) => {
+  const root = await makePack(t, { name: 'skills' })
+  await writeFiles(root, {
+    'skills/triage/SKILL.md': '---\nname: triage\ndescription: Triage a failure\nwhenToUse: when a check fails.\n---\n\nBody.\n',
+  })
+  const { ctx, registry } = createFakeCtx()
+  const dispose = registerSkillProvider(ctx, {
+    roots: [path.join(root, 'skills')],
+    packId: 'acme',
+    excluded: new Set(),
+  })
+  const provider = registry.skills.get('dspack:acme')
+  const listed = await provider.list()
+  assert.deepEqual(listed.candidates.map((candidate) => candidate.name), ['triage'])
+  assert.equal('whenToUse' in listed.candidates[0], false)
+  dispose()
+})
+
+test('listed skill candidates omit metadata', async (t) => {
+  const root = await makePack(t, { name: 'skills' })
+  await writeFiles(root, {
+    'skills/triage/SKILL.md': '---\nname: triage\ndescription: Triage a failure\nmetadata:\n  owner: acme\n---\n\nBody.\n',
+  })
+  const { ctx, registry } = createFakeCtx()
+  const dispose = registerSkillProvider(ctx, {
+    roots: [path.join(root, 'skills')],
+    packId: 'acme',
+    excluded: new Set(),
+  })
+  const provider = registry.skills.get('dspack:acme')
+  const listed = await provider.list()
+  assert.deepEqual(listed.candidates.map((candidate) => candidate.name), ['triage'])
+  assert.equal('metadata' in listed.candidates[0], false)
+  dispose()
 })
 
 test('resolveSkillConflicts excludes names owned by an earlier pack', () => {

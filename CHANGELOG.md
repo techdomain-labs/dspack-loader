@@ -4,6 +4,19 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [0.4.4] - 2026-12-16
+
+移除无效的 skill 元数据字段并整理 skills 文档。安装方式为
+`github:techdomain-labs/dspack-loader#v0.4.4`。
+
+### 变更
+
+- **移除 skill 的 `whenToUse` 与 `metadata` 字段**：DSH 的模型目录、用户菜单和 `skill` 工具都不使用这两个字段。加载器不再解析、返回或转发 `whenToUse`，也不再给 candidate 写固定的 `metadata: { packId }`（frontmatter 的 `metadata` 从未被读取）。旧包保留它们不会报错，只会被忽略。两个示例 skill 的触发条件已并入 `description`，`docs/02-skills.md` 与 `SPEC.md` 同步更新。
+
+### 文档
+
+- **整理 skills 文档**：`docs/02-skills.md` 按文件格式、调用方式、注册与刷新、冲突、生命周期重排，补全 frontmatter 字段表，并说明 `description` 是唯一的模型路由依据；skill 入口不支持参数提示或占位符替换，需要这些能力请用 commands。
+
 ## [0.4.3] - 2026-12-16
 
 续聊已有 dspack 子会话并修复冷恢复注入；同时收录重写后的 README 与 Agent 文档。

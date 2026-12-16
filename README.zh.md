@@ -17,24 +17,24 @@
 
 ## 安装
 
-**当前发布：** `v0.4.3`（包版本 `0.4.3+dsh0.3.0-rc.1`）<br>
-**支持的 DSH：** `engines.dsh: ^0.3.0-rc.1`，即 `>=0.3.0-rc.1 <0.4.0`。本版以 DSH `0.3.0-rc.1` 为验证基线。版本号中的 `+dsh0.3.0-rc.1` 是构建标记；能否启用由 `engines.dsh` 决定，不满足时 DSH 会拒绝启用本插件。
+**当前发布：** `v0.4.4`（包版本 `0.4.4+dsh0.3.0-rc.3`）<br>
+**支持的 DSH：** `engines.dsh: ^0.3.0-rc.1`，即 `>=0.3.0-rc.1 <0.4.0`。本版以 DSH `0.3.0-rc.3` 为验证基线。版本号中的 `+dsh0.3.0-rc.3` 是构建标记；能否启用由 `engines.dsh` 决定，不满足时 DSH 会拒绝启用本插件。
 
 ### 从 GitHub 安装（推荐）
 
 Desktop 中打开左侧 **插件 → 添加插件**，填入：
 
 ```text
-github:techdomain-labs/dspack-loader#v0.4.3
+github:techdomain-labs/dspack-loader#v0.4.4
 ```
 
 终端中的 web / headless / sdk 等 profile 使用：
 
 ```text
-dsh plugin add github:techdomain-labs/dspack-loader#v0.4.3
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.4
 
 # 不是默认 profile 时：
-dsh plugin --profile <name> add github:techdomain-labs/dspack-loader#v0.4.3
+dsh plugin --profile <name> add github:techdomain-labs/dspack-loader#v0.4.4
 ```
 
 请固定一个发布 tag，不要用会移动的 `#Develop`。安装完成后**重启 DSH 并刷新页面**，因为 Host 部分在启动时加载。装好后可以这样确认：

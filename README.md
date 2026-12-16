@@ -17,24 +17,24 @@
 
 ## Install
 
-**Current release:** `v0.4.3` (package version `0.4.3+dsh0.3.0-rc.1`)<br>
-**Supported DSH:** `engines.dsh: ^0.3.0-rc.1`, i.e. `>=0.3.0-rc.1 <0.4.0`. This release was verified against DSH `0.3.0-rc.1`. The `+dsh0.3.0-rc.1` suffix is build metadata; DSH decides whether to enable the plugin from `engines.dsh`, and rejects it when the range is not satisfied.
+**Current release:** `v0.4.4` (package version `0.4.4+dsh0.3.0-rc.3`)<br>
+**Supported DSH:** `engines.dsh: ^0.3.0-rc.1`, i.e. `>=0.3.0-rc.1 <0.4.0`. This release was verified against DSH `0.3.0-rc.3`. The `+dsh0.3.0-rc.3` suffix is build metadata; DSH decides whether to enable the plugin from `engines.dsh`, and rejects it when the range is not satisfied.
 
 ### Install from GitHub (recommended)
 
 In Desktop, open **Plugins → Add plugin** and enter:
 
 ```text
-github:techdomain-labs/dspack-loader#v0.4.3
+github:techdomain-labs/dspack-loader#v0.4.4
 ```
 
 For web / headless / sdk profiles from a terminal, use:
 
 ```text
-dsh plugin add github:techdomain-labs/dspack-loader#v0.4.3
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.4
 
 # when it is not the default profile:
-dsh plugin --profile <name> add github:techdomain-labs/dspack-loader#v0.4.3
+dsh plugin --profile <name> add github:techdomain-labs/dspack-loader#v0.4.4
 ```
 
 Pin a release tag rather than the moving `#Develop` branch. **Restart DSH and refresh the page after installing**, because the Host half loads at startup. You can then check that:

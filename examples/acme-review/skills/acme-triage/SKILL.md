@@ -1,7 +1,6 @@
 ---
 name: acme-triage
-description: Triage a failing check into a root cause, a severity, and the next action.
-whenToUse: A test, build, or review gate failed and the cause is not obvious.
+description: Triage a failing check into a root cause, a severity, and the next action. Use when a test, build, or review gate failed and the cause is not obvious.
 ---
 
 # Triage
