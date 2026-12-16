@@ -14,6 +14,17 @@
   链接到所遵循的 Agent Plugins 1.0 规范；实现细节集中指向 `docs/`。同时把 DSH
   兼容范围改正为 `^0.3.0-rc.1`（`<0.4.0`），并补全信任弹窗的默认勾选项，避免
   “更新版本都可安装”和“默认只关执行面”的误读。运行期行为无变化。
+- **补全 Agent 文档并修正旧契约**：`docs/04-agents.md` 现在按“文件发现 →
+  `agentIndex` → `dspack_delegate` 动态说明 → 会话 preset / 子代理注入 → 两种调用
+  入口 → `startActivation`”完整说明模型如何看到 agent、短名为何只能用于自然语言、
+  prompt 注入时机和子代理的结果回传。同步修正 `SPEC.md` 中 DSH 0.3.0 已移除的
+  `request` 包装，并让 `docs/01`、`docs/08`、`docs/10`、`docs/11` 对动态工具说明、
+  显式 `tools` 下的 restrict/guard 与省略 `tools` 时的边界保持一致。文档同时如实
+  记录两项核对发现：`maxDepth: 1` 只约束本次创建、不是持久策略（继承的
+  `subagent` / `subagent_fork` 按自己的配置或 Host 设置判断，`workflow` 的启动
+  路径不传 `maxDepth`）；`TOOL_NAMES` 对 `fs` / `schedule` 的映射落后于
+  DSH 0.3.0-rc.1 的实际工具名，会影响子代理的 allow。运行期行为无变化，后两项留待
+  单独处理。
 
 ## [0.4.2] - 2026-12-13
 

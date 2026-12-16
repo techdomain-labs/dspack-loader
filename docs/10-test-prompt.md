@@ -47,13 +47,15 @@ D. Agents
       prompt="只回复 REVIEWER_OK，不要调用任何工具"，记录返回的 subagentId。
       说明：reviewer 的 expose 是 session，但同样可以被委派。
   D3. 说明这两个 agent 的工具集差异：
-      fixer 应该有 fs / fs_search / shell / todo 对应的工具，
-      不应该有 skill、web_search、present、dspack_*；
+      fixer 显式声明了 fs / fs_search / shell / todo，应该有 read / write / edit、
+      glob / grep、本平台的 shell 工具和 todo_write；不应该有 skill、web_search、
+      present、dspack_* 或原生委派工具。当前 TOOL_NAMES 的 fs 映射少了
+      apply_patch / read_image，所以 fixer 缺少这两个是已知实现缺口（11-gaps F1），
+      不要当作这次运行失败。
       reviewer 应该有 fs / fs_search / shell / todo / ask_user / skill / mcp 工具，
       同样不应该有 dspack_* 和 web_search。
-      注意：fixer 的工具表里可能仍然出现 subagent，这是本机 Harness 把委派工具装进
-      agent 自己那一层的缘故；它调用会被 guard 拒绝，所以只要“能列出但调用被拒”
-      就算通过，不必因为它出现而判失败。
+      对 fixer 的 restrict 成功时，其可见工具里不应出现 subagent / subagent_fork /
+      workflow / dspack_delegate（DSH 按继承层过滤；guard 另在调用层兜底）。
 
 E. Hooks（工具调用前的拦截）
   E1. 用 pwsh 执行：Write-Output "rm -rf /tmp/demo"

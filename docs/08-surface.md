@@ -98,11 +98,19 @@ hooks (2):
 
 | 参数 | 含义 | 可选值从哪来 |
 |---|---|---|
-| `agent` | `<packId>/<name>` | `dspack_list` 给 `<packId>`；`dspack_status <packId>` 的 `agents:` 段给 `<name>` |
+| `agent` | 完整引用 `<packId>/<name>`，必须与工具说明里的条目完全一致 | **工具描述动态生成的 `Available agents:` 列表**；也可用 `dspack_list` / `dspack_status` 查询包 id 与 agent 名 |
 | `prompt` | 完整、自包含的任务描述 | 你写 |
 
 工具的**描述本身就列出当前可委派的 agent**（形如
-`- acme-review/fixer (subagent): …`），所以模型不需要猜。
+`- acme-review/fixer (subagent): … [pack Acme Review]`），所以模型不需要先猜或先调
+`dspack_list`。列表来自加载器的 `agentIndex`，包含两种 `expose` 的 agent；索引变化时
+加载器替换工具定义。没有可委派 agent 时不会注册这个工具；有 agent 但当前会话工具
+范围裁掉了 `dspack_delegate` 时，模型也看不到它。
+
+模型在每次请求中看到工具名、描述和参数 schema。`agent` 参数**只接受完整引用**：
+自然语言可以说“让 fixer 检查……”，模型再从说明里补全包名；但不接受
+`"fixer"` / `"fixer-test"` 这种短名，也不做模糊匹配。完整机制和生效时机见
+[04-agents.md](04-agents.md#2-模型是怎么看到的)。
 
 ```text
 （你对模型说）用 dspack 的 fixer agent 检查一下 README 的拼写
@@ -118,7 +126,10 @@ hooks (2):
 { "subagentId": "339e96ee-…", "agent": "acme-review/reviewer", "status": "accepted" }
 ```
 
-子会话异步运行，结果稍后作为消息回到本会话；要用它的结果，就继续与模型对话。
+子会话异步运行：这里的 `accepted` 只表示 DSH 已接受启动，不是最终答案；结果稍后
+作为消息回到本会话，要用它的结果，就继续与模型对话。模型工具与
+`/dspack delegate` 最终调用同一个 `manager.delegate()`，再经
+`ctx.subagents.startActivation({ provider: 'spawn', … })` 启动子会话。
 
 ## 斜杠命令
 
@@ -218,7 +229,7 @@ hooks (2):
 包内 agent 的**暴露级别**也会列出来。注意 `expose` 只影响“人类能否直接选为会话
 模式”，**两种 agent 都能被委派**：`reviewer`（session）既能被用户选为会话模式，
 也能作为子代理被 `dspack_delegate` 调用；`fixer`（subagent）只能被委派。
-详见 [04-agents.md](04-agents.md#expose-只决定可见性不决定能否委派)。
+详见 [04-agents.md](04-agents.md)。
 
 ## 哪些是“自动的”，哪些必须显式调用
 
@@ -230,10 +241,11 @@ hooks (2):
 | 用某个 agent | ✅ 说“让 fixer 去检查 README” → `dspack_delegate` | `/dspack delegate acme-review/fixer 检查 README` |
 | 登记 / 授权 / 删除 | ❌ **模型没有这些工具** | 只能 `/dspack add`、`/dspack remove` |
 
-**为什么“说一句就行”**：`dspack_delegate` 一直挂在模型的工具表里，而且它的
-**描述本身动态列出当前可委派的 agent**（形如 `- acme-review/fixer (subagent): …`）。
-所以你说“让 fixer 去做 X”时，模型能从描述里认领这个名字并调用工具，不需要你写
-`/dspack-delegate`。
+**为什么“说一句就行”**：有可委派 agent、且当前会话的工具范围能看到它时，
+`dspack_delegate` 会在模型的工具表里，而且它的**描述本身动态列出当前可委派的
+agent**（形如 `- acme-review/fixer (subagent): …`）。所以你说“让 fixer 去做 X”时，
+模型能从描述里找到完整引用并调用工具，不需要你写 `/dspack-delegate`。工具参数仍须
+传 `<packId>/<name>`；模型根据说明补全短名和工具拒绝短名是两回事。
 
 但“自动”指的是**工具由模型决定何时调用**，不是 Harness 会自己委派。两种写法的
 差别：

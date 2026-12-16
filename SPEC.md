@@ -231,33 +231,75 @@ You are a code reviewer.
 | `present` | `@deepseek-ai/dsh-tool-present` |
 | `mcp` | 本包 MCP 工具（展开为 allow 名单） |
 
-默认工具集（`tools` 省略时）= 上表全部，**但排除**：
-
-- 委派类：`subagent`、`subagent_fork`、`workflow`；
-- `plugin_manager`；
-- PTC 的 `run_code`；
-- plan mode（v1 不注入）。
+默认工具集（`tools` 省略时）= 上表的抽象工具词表去掉 `mcp`；委派类
+（`subagent`、`subagent_fork`、`workflow`）、`plugin_manager`、`run_code` 和
+plan mode 本来就不在这份词表里。`tools` 省略时的实际可见工具还取决于 `expose`：
+`session` 不追加 gate、会继续继承全局工具；`subagent` 当前不做额外裁剪（见下）。
 
 暴露级别：
 
-- `session`：注册 Agent Preset（id = `<packId>.<name>`），以 **standard 组合为模板**，移除委派类与 `plugin_manager`，替换 persona 为正文，按 `tools` 裁剪工具行。preset 出现在设置页"自定义预设"分组，用户可直接选为会话模式；模型也可委派。
-- `subagent`：**不注册 preset**；子会话继承父组合；加载器在 `agent/created`（serial、await）时对子 ctx：
-  - `ctx.systemPrompt.section({ text: 正文, ... })` 追加 instructions（会叠在父 persona 后）；
-  - `ctx.tools.restrict({ allow: 解析后的工具名 })` 收口。
-  不出现在任何用户选择器。
+- `session`：注册 Agent Preset（id = `<packId>.<name>`）。加载器用
+  `buildSessionPreset()` 按标准预设的结构**主动构造**插件行（不是运行时修改
+  `standard`）：persona 的 `prefix` 是正文，另含 agent-instructions、time-context
+  与隔离的 compaction 组；再按 `tools` 选择工具行。`tools` 显式给出（含空数组）时
+  追加 gate，用 `TOOL_NAMES` 映射出的名字和本包 `mcp` 工具生成 allow；gate 从
+  无作用域的 `ctx.tools.getAll()`（全局工具视图）计算 deny，所以不挡 preset 自己
+  工具行注册的名字。省略时不加 gate。preset 出现在会话模式选择器，用户可用来新建
+  会话；模型也可委派。
+- `subagent`：**不注册 preset**，但会进入统一的 `agentIndex`；子会话继承父会话当前
+  组合。加载器在 `agent/created`（serial、await）时对子 ctx：
+  - 始终用 `ctx.systemPrompt.section({ name: 'dspack:<packId>:<name>', order: 1,
+    text: 正文 })` 注入 instructions（会叠在父组合提示之后）；
+  - `tools` 显式给出时，把 `TOOL_NAMES` 映射出的工具名（含 `mcp` 时加入本包 MCP
+    工具）过滤为子 scope 当前存在的名字；过滤后非空才
+    `ctx.tools.restrict({ allow })`；随后安装 guard，拒绝 `subagent` /
+    `subagent_fork` / `workflow` / `dspack_delegate`；
+  - `tools` 省略时，当前 `injectChild()` 在裁剪前直接返回，不调用 `restrict` 或
+    guard；继承工具可能仍可见。`startActivation` 的 `maxDepth: 1` 只约束**本次创建
+    的 child**，不会持久化成子会话后续委派的上限。之后继承的 `subagent` /
+    `subagent_fork` 按自己的配置或 Host `subagent.maxDepth` 判断（默认 1，可调高）；
+    `workflow` 在 DSH 0.3.0-rc.1 的启动路径不传 `maxDepth`，因此不受该上限限制；
+    只有每次固定传 `maxDepth: 1` 的 `dspack_delegate` 会因深度 2 被拒。
+  不出现在任何用户选择器。实际边界见 [04-agents.md](docs/04-agents.md) 与
+  [11-gaps.md](docs/11-gaps.md) 的 F 节。
+
+工具名映射的当前实现另有已知漂移：`TOOL_NAMES.fs` 少了 DSH 0.3.0-rc.1 的
+`apply_patch` / `read_image`，`TOOL_NAMES.schedule` 仍使用不存在的
+`schedule_delete` / `schedule_update`，漏掉实际的 `schedule_view` /
+`schedule_edit`。session preset 自己挂整个插件行，gate 的无作用域全局 deny 名单
+不含这些行的实际工具名，通常不受影响；subagent 的 `restrict({ allow })` 会因此
+漏掉未映射的真实工具。详见
+[04-agents.md](docs/04-agents.md) 第 7 节。
 
 委派工具（全局一条）：
 
 - 名称：`dspack_delegate`
 - 参数：`agent`（`<packId>/<name>`）、`prompt`（string）
-- 描述：动态列出当前可委派 agent（agent 集合变化时销毁并重注册该工具）
+- 可委派集合：启用、已解析、已授权 `agents` 且能力未关闭的包中，两类 `expose` 的
+  agent 都按 `<packId>/<name>` 进入 `agentIndex`。没有可委派 agent 时不注册工具。
+- 描述：动态列出当前可委派 agent 的完整引用、`expose`、`description` 和包展示名。
+  agent 集合变化时销毁旧注册并重新注册；DSH 在下一个模型步骤读取新定义。父会话
+  模型能看到说明中的完整引用；自然语言可用短名，但工具的 `agent` 参数精确查找，
+  不接受短名或模糊匹配。
 - 执行：
   1. 解析 agent 定义；
-  2. `ctx.subagents.startActivation({ provider: 'spawn', label: '<packId>/<name>', request: { prompt, parent: exec.agent, agentPreset?, agentOptions?, maxDepth: 1 } })`
-  3. `expose: session` 传 `agentPreset`；`subagent` 不传，并在 `agent/created` 时注入/收口；
-  4. 返回 child id 与接收状态。
-- 子代理模式按父会话串行委派，用 pending 标记把 `agent/created` 的子会话匹配到定义；实现时验证。
-- 子代理不能再委派（默认工具集不含委派类；`maxDepth: 1`）。
+  2. 生成 `childId`；仅 `subagent` 在 `pendingChildren` 记录本次定义和本包 MCP 工具名；
+  3. `ctx.subagents.startActivation()` 使用 DSH 0.3.0-rc.1 的扁平规格（字段都在
+     顶层）：`provider: 'spawn'`、`label`、`childId`、`prompt`（content block
+     数组）、`parent`、`maxDepth: 1`、可选的 `agentPreset` / `agentOptions`、
+     `signal`、`delivery: 'parent'`；
+  4. `expose: session` 传 `agentPreset = <packId>.<name>`；`subagent` 不传，并在
+     `agent/created` 时按 `childId` 匹配 pending，注入 prompt section 并按上面的规则
+     裁剪/guard；
+  5. 返回 `{ subagentId: childId, agent, status: 'accepted' }`；子会话完成后由 DSH
+     以 `delivery: 'parent'` 的通知送回结果，不以工具返回值同步返回。
+- 两个入口最终调用同一个 `manager.delegate()`：模型调用 `dspack_delegate`，或人执行
+  `/dspack delegate <packId>/<name> <prompt>`（短形式 `/dspack-delegate`）。后者只按
+  第一个空白切分引用与 prompt，不再做名称解析。
+- 再委派的实际边界：显式 `tools` 时由 guard 在调用层拒绝四个委派工具（`restrict`
+  成功时四个工具已不可见，guard 是跳过 restrict / 调用异常时的补充）；省略
+  `tools` 时没有 guard/`restrict`。加载器每次调用都传的 `maxDepth: 1` 只检查本次
+  要创建的 child，不是对子会话后续所有调用的持久限制（见上）。
 
 ### 5.4 Commands（DSH 原生）
 

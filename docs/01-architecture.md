@@ -133,11 +133,19 @@ manifest / diff / skills / agents / commands / hooks / tools 都能在普通 Nod
   Loader 根树留下没有 patch 行的条目，插件管理器会判成 unmanaged，切换插件必须
   重启；子 fiber 随本插件一起释放。
 - **会话 preset 的 tool gate 是独立模块**：preset 树里的模块无法被 HMR 重载，
-  把 `@techdomain-ai/dspack-loader/gate` 与主代码分开，改 `lib/*.js` 不会被迫重启。gate
-  只限制**继承**工具，因此声明的工具清单生效且不隐藏 preset 自己的工具行。
-- **`expose: subagent` 额外装 `tools.guard`**：`tools.restrict` 不过滤作用域
-  本层，而本机 Harness 把委派工具装在该层；guard 拒绝
-  `subagent` / `subagent_fork` / `workflow` / `dspack_delegate`。
+  把 `@techdomain-ai/dspack-loader/gate` 与主代码分开，改 `lib/*.js` 不会被迫重启。
+  gate 用无参 `ctx.tools.getAll()` 的**无作用域全局工具名**计算 deny，只挡 allow
+  之外的继承全局工具；preset 自己工具行注册的名字不在这个全局列表里，因此不会被
+  这条 deny 挡住。细节见 [04-agents.md](04-agents.md)。
+- **`expose: subagent` 在显式声明 `tools` 时用 `restrict` 收口，并额外装
+  `tools.guard` 作兜底**：DSH 的 `restrict` 会过滤 agent 继承到的 preset / 全局
+  工具，成功时已经能遮住 `subagent` / `subagent_fork` / `workflow` /
+  `dspack_delegate`；guard 在 `restrict` 被跳过（没有可用的 allow 名）或抛错时仍在
+  调用层拒绝它们。**省略 `tools` 时当前实现不调用 `restrict` 或 `guard`**；
+  `startActivation` 的 `maxDepth: 1` 只约束本次创建的 child，不是子会话后续委派的
+  持久上限；继承的 `subagent` / `subagent_fork` 按自己的配置或 Host 设置判断，
+  `workflow` 在 DSH 0.3.0-rc.1 不受 `maxDepth` 限制。细节和边界见
+  [04-agents.md](04-agents.md)。
 - **skill Provider 返回 `complete: true`**：本机 Harness 只对完整快照发布目录，
   返回 `false` 会让 dspack skills 完全不可见；新鲜度由每次 `list()` 重扫保证。
 - **Windows hook 用 `pwsh -NoProfile -NonInteractive -Command`**：Desktop 启动的
