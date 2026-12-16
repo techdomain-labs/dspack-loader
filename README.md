@@ -1,288 +1,226 @@
-# @techdomain-ai/dspack-loader
+<h1 align="center">@techdomain-ai/dspack-loader</h1>
 
-> 中文版：[README.zh.md](README.zh.md)
+<p align="center"><strong>Plugin pack loader for DeepSeek Harness</strong></p>
 
-[![test](https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml/badge.svg)](https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <strong>English</strong> · <a href="README.zh.md">简体中文</a>
+</p>
 
-Load **dspack** capability packs into DeepSeek Harness. A pack is a directory
-with a `plugin.json` plus any of `skills/`, `mcp.json`, and
-`com.deepseek.dsh/` (agents, commands, hooks). Registering one makes those
-capabilities available in chat, with no profile reinstall and no restart.
+<p align="center">
+  <a href="https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml"><img src="https://github.com/techdomain-labs/dspack-loader/actions/workflows/test.yml/badge.svg" alt="test"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license: MIT"></a>
+</p>
 
-- **What it is:** one Host plugin row, `dspack-loader`.
-- **What it is not:** it does not copy anything into the DSH profile. Its own
-  state is `$DSH_HOME/dspack/registry.json`.
-- **Who can change trust:** only you. The model has read/delegate tools, not
-  add/remove/authorize.
-- **In the Web GUI:** a **dspack-loader** row in the left sidebar (next to the
-  schedule and SSH views) opens a panel that lists every registered pack —
-  status, path, grants, loaded counts, diagnostics — and runs **details /
-  rescan / enable / disable / add / remove** on it. Adding opens a two-step
-  dialog (check the directory, tick the capabilities), removing asks for
-  confirmation, and each call's result lands in its own framed record in the
-  call log. See [docs/12-panel.md](docs/12-panel.md).
+`@techdomain-ai/dspack-loader` brings a Claude Code- and Codex-style plugin experience to DeepSeek Harness (DSH): package reusable capabilities as independent plugin packs, then register a pack to use its skills, MCP tools, agents, commands, and hooks in a session, with no DSH profile reinstall and no restart. The public pack format follows the [Agent Plugins 1.0 specification](https://agent-plugins.org/specification?spm=5176.28103460.0.0.42262988y3vWNz): `plugin.json` at the pack root and `skills/` and `mcp.json` in their standard locations, while DSH-specific capabilities live under `com.deepseek.dsh/`.
+
+> **The loader and a plugin pack are different things.** `dspack-loader` is the loader installed in DSH (it is itself a DSH plugin); a dspack is a capability pack registered with it. The loader does not copy a pack into the profile; registration records live in `$DSH_HOME/dspack/registry.json`. "Claude Code- and Codex-style" describes how plugins are loaded and used: this loader does not parse either client's proprietary plugin format.
 
 ## Install
 
-### What you need
+**Current release:** `v0.4.2` (package version `0.4.2+dsh0.3.0-rc.1`)<br>
+**Supported DSH:** `engines.dsh: ^0.3.0-rc.1`, i.e. `>=0.3.0-rc.1 <0.4.0`. This release was verified against DSH `0.3.0-rc.1`. The `+dsh0.3.0-rc.1` suffix is build metadata; DSH decides whether to enable the plugin from `engines.dsh`, and rejects it when the range is not satisfied.
 
-| Requirement | Notes |
-|---|---|
-| DeepSeek Harness | `0.3.0-rc.1` or newer — declared as `engines.dsh: ^0.3.0-rc.1`; DSH refuses the row on an incompatible version instead of failing at runtime |
-| Git install only | `git` on `PATH` and network access to the repository host |
-| Node.js | not required separately: the plugin runs on the Node DSH ships. 22.8+ is only the test-runner floor |
-| OS | Windows or POSIX. Hook commands run through `pwsh` on Windows and `bash -c` elsewhere |
+### Install from GitHub (recommended)
 
-There is **no build step**: `lib/client.js` is a prebuilt browser module, so a
-Git install needs no `prepare` script and no pnpm build approval.
-
-### From GitHub (recommended)
-
-Always pin a release tag — `#Develop` is whatever HEAD happens to be, and cannot be
-reproduced.
+In Desktop, open **Plugins → Add plugin** and enter:
 
 ```text
-# Desktop — Plugins → Add plugin, paste:
 github:techdomain-labs/dspack-loader#v0.4.2
-
-# From a terminal (web / headless / sdk profiles):
-dsh plugin add github:techdomain-labs/dspack-loader#v0.4.2
-# when it is not the default profile: dsh plugin --profile <name> add …
 ```
 
-`dsh plugin add` accepts the same specs the Desktop dialog does: a Git address
-(`github:owner/repo#ref`, `git+https://…#ref`, `https://github.com/owner/repo#ref`),
-an absolute local directory, a `*.tgz`, or a registry name.
-
-**Restart DSH afterwards**, then refresh the page: the Host half loads at
-startup. Success looks like three things:
+For web / headless / sdk profiles from a terminal, use:
 
 ```text
-1. Plugins page            → the row `dspack-loader` exists and is enabled
-2. Left sidebar            → a `dspack-loader` entry next to schedule / SSH
-3. In a session            → /dspack help returns the command reference
+dsh plugin add github:techdomain-labs/dspack-loader#v0.4.2
+
+# when it is not the default profile:
+dsh plugin --profile <name> add github:techdomain-labs/dspack-loader#v0.4.2
 ```
 
-`/dspack list` printing `dspack · 0 registered packs` is the expected first
-result: the loader is the shell, not a pack. Register one in
-[Quick start](#quick-start).
+Pin a release tag rather than the moving `#Develop` branch. **Restart DSH and refresh the page after installing**, because the Host half loads at startup. You can then check that:
 
-### Other routes
+1. the Plugins page shows `dspack-loader` enabled;
+2. in the Web GUI, the left sidebar has a `dspack-loader` panel entry;
+3. `/dspack help` in a session returns the command reference.
 
-| You have | Point the same dialog / `dsh plugin add` at |
-|---|---|
-| a checkout on disk | its **absolute** directory (`dsh plugin add E:\path\dspack-loader`) |
-| a tarball from `npm pack` | the absolute `*.tgz` path |
-| a published package | `@techdomain-ai/dspack-loader@0.4.2` |
+At this point `/dspack list` reporting `0 registered packs` is expected: the loader is only the entry point; no plugin pack has been registered yet. Continue with the next section.
 
-A linked directory is live-edited in place, so it cannot be moved afterwards; a
-tarball or npm install is a copy. See
-[docs/13-distribution.md](docs/13-distribution.md) for every route, the release
-checklist and the failure table.
+Before installing, also note:
 
-> **Trust:** the loader runs inside the Host process and may start MCP servers
-> and hook subprocesses. Install it from a source you trust, and prefer a pinned
-> tag over a branch.
-
-If the install does not show up:
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| no `dspack-loader` row on the Plugins page | the Host half loads at startup only | restart DSH, then refresh the page |
-| install refused with `incompatible-version` | DSH older than `^0.3.0-rc.1` | upgrade DSH, or use the exact-version exemption in [docs/13-distribution.md](docs/13-distribution.md) |
-| the Git install times out | no `git`, or the host is unreachable | install Git, or use the release tarball instead |
-| `/dspack list` stays empty | the loader is installed, no pack is registered yet | `/dspack add <absolute pack path>` |
+- Installing from a Git address needs `git` on `PATH` and network access to the repository host.
+- No separate Node.js install or build step is needed: the plugin runs on the Node bundled with DSH, and its browser part ships prebuilt.
+- Windows and POSIX are supported. Hooks inside a plugin pack run through `pwsh` on Windows and `bash -c` elsewhere; the matching shell is needed only when you use hooks.
+- `dsh plugin add` also accepts an absolute local directory, a `.tgz`, a registry package name, and other sources. See the [distribution guide](docs/13-distribution.md) for the tradeoffs and troubleshooting.
 
 ## Quick start
 
+The repository includes a complete, runnable example pack: [`examples/acme-review`](examples/acme-review/README.md). First get the repository, for example:
+
 ```text
-1. Register a pack (absolute path):
-   /dspack add E:\work\packs\acme-review
-
-   A dialog lists the skills, MCP servers, agents, commands and hooks that
-   would load, and asks which capabilities to grant.
-
-2. See what is loaded:
-   /dspack list
-   /dspack status acme-review
-
-3. Use it:
-   "use acme-triage to explain this test failure"        ← skill
-   "call the acme-review echo tool with hello"          ← MCP tool
-   "let acme-review/fixer fix the README"               ← agent (child session)
-   /review src/app.ts                                   ← command from the pack
+git clone https://github.com/techdomain-labs/dspack-loader.git E:/packs/dspack-loader
 ```
 
-No pack handy? [`examples/acme-review`](examples/acme-review/README.md) is a
-complete working example.
-
-## Commands
-
-Everything is reachable through `/dspack`; the short forms are conveniences.
-Commands use **hyphens**; the model's tools use **underscores**.
-
-| Command | What it does |
-|---|---|
-| `/dspack` or `/dspack list` | Registered packs, status, grants, loaded counts, diagnostics |
-| `/dspack status <packId>` | One pack: trust fingerprint, drift, skills, MCP servers, agents, commands, hooks, diagnostics |
-| `/dspack add <absolute path>` | Inspect → trust dialog → register and load (re-add to re-authorize) |
-| `/dspack rescan [packId]` | Re-read one pack, or all packs, from disk |
-| `/dspack enable <packId>` | Load a disabled pack again; grants and fingerprint are kept |
-| `/dspack disable <packId>` | Unload every capability but keep the record and grants |
-| `/dspack remove <packId>` | Confirm, unload and delete the record |
-| `/dspack delegate <packId>/<name> <prompt>` | Run a pack agent as a child session from the composer |
-| `/dspack help` | The same reference inside the session |
-
-Short forms: `/dspack-list`, `/dspack-status`, `/dspack-add`, `/dspack-rescan`,
-`/dspack-enable`, `/dspack-disable`, `/dspack-remove`, `/dspack-delegate`.
-
-Finding the two placeholders:
+Then register the example **from the DSH session composer**, replacing the path with the absolute location on your machine:
 
 ```text
-/dspack list                → acme-review          ← <packId>
-/dspack status acme-review  → agents:
-                                - fixer (subagent)  ← <name>; full ref acme-review/fixer
-                                - reviewer (session)
+/dspack add E:/packs/dspack-loader/examples/acme-review
 ```
 
-Both kinds of agent can be delegated; `expose: session` additionally lets you
-pick that agent as the session mode for a new conversation.
+The trust dialog first shows the capabilities that would load and the MCP and hook commands that would run. Grant only what you need; to exercise the whole example, grant all six capability types. By default, skills, agents, and HTTP MCP are selected, while **stdio MCP, commands, and hooks are not selected**.
 
-## What a pack can add
-
-| Pack directory | You get | How to use |
-|---|---|---|
-| `skills/<name>/SKILL.md` | Skills in the profile-wide catalog | Ask the model, or let it pick the skill |
-| `mcp.json` | MCP tools named `mcp__<packId>__<server>__<tool>` | Ask the model to call the tool |
-| `com.deepseek.dsh/agents/*.agent.md` | Session modes and/or delegable agents | Pick a mode, or `dspack_delegate` / `/dspack delegate` |
-| `com.deepseek.dsh/commands/*.md` | Slash commands such as `/review` | Type the command |
-| `com.deepseek.dsh/hooks/hooks.json` | Tool and session hooks (subprocesses) | Automatic on the declared events |
-
-MCP over stdio and hooks are powerful, so they are **off by default** in the
-trust dialog. HTTP MCP is on by default; skills and agents are too.
-
-## Everyday workflows
-
-### Use the pack from chat
-
-The model sees `dspack_list`, `dspack_status`, `dspack_rescan` and (when agents
-exist) `dspack_delegate`. Say what you want; it can inspect and delegate:
+After granting, check the pack:
 
 ```text
-"what dspack packs are loaded?"                 → dspack_list
-"show me acme-review's status"                  → dspack_status
-"rescan acme-review"                            → dspack_rescan
-"have acme-review/fixer check README spelling"  → dspack_delegate
-```
-
-### Update a pack
-
-| You changed | Do this |
-|---|---|
-| Skill bodies under `skills/**` | Nothing: the catalog is re-read on the next model step |
-| `mcp.json`, agents, commands, hooks, manifest | `/dspack rescan <packId>` |
-| Anything in the trust fingerprint | `/dspack add <same path>` to review the diff and re-authorize |
-
-Changing an execution file (MCP config, hooks, agents, commands, manifest) makes
-the pack `needs-review`: its MCP servers and hooks stay unloaded until you
-re-authorize it with `/dspack add`. Skills, agents and commands that are already
-authorized keep working meanwhile.
-
-### Temporarily turn a pack off
-
-```text
-/dspack disable acme-review     → unloads everything, keeps the record and grants
-/dspack enable acme-review      → loads it again
-/dspack remove acme-review      → unloads and deletes the record
-```
-
-`disable` is for "not right now". `remove` is for "forget this pack".
-
-### See why something did not load
-
-```text
+/dspack list
 /dspack status acme-review
 ```
 
-The diagnostics at the bottom name the code and the file, for example
-`capability.conflict` (a later pack declared the same skill or command),
-`trust.needs-review` (fingerprint drift), `pack.id-conflict`, `hook.invalid`,
-`mcp.transport-unsupported`. `dspack_list` shows the same codes to the model.
+Now try the kinds of capabilities the example provides:
 
-## Configuration
-
-The plugin row works with no configuration. To move the registry:
-
-```yaml
-- id: dspack-loader
-  name: '@techdomain-ai/dspack-loader'
-  config:
-    registryPath: 'E:/dsh/dspack/registry.json'   # default: $DSH_HOME/dspack/registry.json
-    dshHome: 'C:/Users/me/.dsh'                   # default: $DSH_HOME, else ~/.dsh
+```text
+Use acme-triage to explain this test failure.
+Call the acme-review echo tool with the text "hello".
+Have acme-review/fixer check README.md for spelling mistakes; list issues only.
+/review README.md
 ```
 
-## Requirements
+The first three are messages to the model; the last is a pack command that you type yourself. If you do not know a pack id or command, run `/dspack list` or `/dspack help` first.
 
-- DeepSeek Harness `^0.3.0-rc.1` (declared as `engines.dsh`; DSH refuses to
-  activate the row on an incompatible version instead of failing at runtime).
-  The range must spell the prerelease out: `^0.3.0` rejects `0.3.0-rc.1`.
-- **Which DSH release a build targets** is written in two places in
-  `package.json`:
-  - `engines.dsh` is the **enforced** SemVer range (what DSH actually checks);
-  - `version` carries a `+dsh<version>` build tag naming the release this build
-    was verified against, e.g. `0.4.2+dsh0.3.0-rc.1`. SemVer build metadata does
-    not affect ordering, so `0.4.2` and `0.4.2+dsh0.3.0-rc.1` are the same
-    version — the suffix is a human hint, `engines.dsh` is the rule.
-- Node.js 22.8 or newer (for the test runner flags).
-- Git and network access to the repository host, only when installing from a
-  Git address.
-- Windows or a POSIX host. Hook commands run through `pwsh` on Windows and
-  `bash -c` elsewhere.
+## Add your own plugin pack
 
-### Upgrade and uninstall
+A dspack is simply a directory containing `plugin.json`. The fastest start is to copy [`examples/acme-review`](examples/acme-review/README.md) to `E:/packs/my-pack`, keep what you need, and change it. You can also start from this minimal layout:
 
-| Installed as | Upgrade | Uninstall |
+```text
+my-pack/
+├── plugin.json                         # required: Agent Plugins 1.0 root manifest
+├── skills/
+│   └── my-skill/SKILL.md
+├── mcp.json                            # optional: MCP servers
+└── com.deepseek.dsh/                   # optional: DSH-specific capabilities
+    ├── manifest.json
+    ├── agents/
+    ├── commands/
+    └── hooks/hooks.json
+```
+
+At minimum, `plugin.json` identifies the specification and the pack name:
+
+```json
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "my-pack",
+  "version": "1.0.0",
+  "description": "My DeepSeek Harness plugin pack"
+}
+```
+
+Use lowercase letters, digits, and hyphens in `name`, and keep it unique; it is normalized into the pack id. Each capability type goes in a fixed location:
+
+| Capability | File location |
+|---|---|
+| Skills | `skills/<name>/SKILL.md` |
+| MCP servers | `mcp.json` at the pack root |
+| Agents | `com.deepseek.dsh/agents/<name>.agent.md` |
+| Commands | `com.deepseek.dsh/commands/<name>.md` |
+| Hooks | `com.deepseek.dsh/hooks/hooks.json` |
+
+`com.deepseek.dsh/manifest.json` is optional; it can declare extension capability paths, display metadata, and additional trust files. For the complete fields, template syntax, and event protocol, see [SPEC.md](SPEC.md) and the topic documents listed below.
+
+Once your pack is ready, enter this in DSH:
+
+```text
+/dspack add E:/packs/my-pack
+```
+
+Review what the trust dialog will load and which commands will run, then select the capabilities you want to grant. **Only you can register, re-authorize, or remove a pack**; the model has no tools for those actions.
+
+After editing the pack:
+
+| What changed | What to do |
+|---|---|
+| Only the content under `skills/**` | Nothing: the next model step re-reads it |
+| `plugin.json`, `mcp.json`, agents, commands, hooks, or other execution-surface files | Run `/dspack rescan <packId>`; a fingerprint change makes the pack `needs-review`, so run `/dspack add <same path>` again to review the diff and re-authorize |
+| You want to pause the pack | `/dspack disable <packId>` keeps the record and grants; `/dspack enable <packId>` loads it again |
+| You want to forget the pack completely | `/dspack remove <packId>` unloads it and deletes its registration record |
+
+While a pack is `needs-review`, its MCP servers and hooks stay unloaded; its already-authorized skills, agents, and commands keep working until you review the changes.
+
+> **Trust boundary:** the loader runs inside the DSH Host process, and a pack can configure MCP subprocesses and hook commands. Register only sources you trust, and inspect the actual commands in the dialog before granting access. The loader does not provide a sandbox.
+
+## Commands
+
+Type these directly in the session composer:
+
+| Command | What it does |
+|---|---|
+| `/dspack` or `/dspack list` | List registered packs with status, grants, loaded counts, and diagnostics |
+| `/dspack status <packId>` | Show one pack's fingerprint, drifted files, five capability types, and diagnostics |
+| `/dspack add <absolute path>` | Inspect the directory, show the trust dialog, then register and load it; run it again on an existing pack to review and re-authorize it |
+| `/dspack rescan [packId]` | Re-read one pack from disk, or all packs when `packId` is omitted |
+| `/dspack enable <packId>` | Load a disabled pack again, keeping its grants and fingerprint |
+| `/dspack disable <packId>` | Unload all capabilities of the pack but keep its record and grants |
+| `/dspack remove <packId>` | Confirm, unload, and delete the registration record |
+| `/dspack delegate <packId>/<name> <prompt>` | Run a pack agent as a child session, directly from the composer |
+| `/dspack help` | Show the command reference |
+
+The short forms are conveniences: `/dspack-list`, `/dspack-status`, `/dspack-add`, `/dspack-rescan`, `/dspack-enable`, `/dspack-disable`, `/dspack-remove`, and `/dspack-delegate`.
+
+- `<packId>` comes from `/dspack list`, for example `acme-review`.
+- An agent's `<name>` comes from the `agents` section of `/dspack status <packId>`; its full reference is `<packId>/<name>`, for example `acme-review/fixer`.
+- Human commands use hyphens (`/dspack-list`), while model tools use underscores (`dspack_list`); the two names are not interchangeable.
+
+The Web GUI also has a **dspack-loader** entry in the left sidebar. Its panel shows every registered pack and offers details, rescan, enable, disable, add, and remove directly, without remembering commands. Each action's result appears in the call log below the pack list. The model still has no add or trust tools.
+
+## Use it through AI
+
+You do not need to remember model tool names. Ask for what you want in natural language, and the model chooses and calls the appropriate tool:
+
+| Model tool | Purpose | You can say |
 |---|---|---|
-| Git tag | install the new tag (`github:techdomain-labs/dspack-loader#vX.Y.Z`), restart DSH | remove the row on the **Plugins** page; for a CLI profile also drop the entry from `dsh.profile.bundles` |
-| Linked directory | edit the directory, restart DSH or toggle the row | remove the row; the directory stays |
-| Tarball / npm | uninstall, then install the new version | remove the row |
+| `dspack_list` | List registered packs with status, grants, and diagnostics | "Which dspack packs are loaded?" |
+| `dspack_status` | Show one pack's detailed status and diagnostics | "Show me acme-review's status and diagnostics." |
+| `dspack_rescan` | Re-read one pack or all packs from disk | "Rescan acme-review." |
+| `dspack_delegate` | Start a child session for a pack agent | "Have acme-review/fixer check README.md for spelling mistakes; list issues only." |
 
-Upgrading the loader never clears `$DSH_HOME/dspack/registry.json`: registered
-packs stay, and those whose fingerprint did not change stay `ok`. A pack whose
-fingerprint changed (or that a new loader version computes differently) shows
-`needs-review` until `/dspack add <path>` re-authorizes it — the record and its
-grants are kept, nothing is lost.
+The `dspack_delegate` tool description lists the agents that can currently be delegated to. Include the full `<packId>/<name>` in your request to avoid guesswork. Delegated work runs asynchronously; its result later arrives as a message in the current session, so continue the conversation to use it. The tool is available when there is a delegable agent.
 
-## Documentation
+The model can list, inspect, rescan, and delegate, but it **cannot register, remove, or change grants**. Only a person can do that through `/dspack add`, `/dspack remove`, or the Web GUI panel.
 
-| Doc | Contents |
+How each kind of pack capability is used:
+
+| Pack capability | How to use it |
+|---|---|
+| Skill | Describe the task and mention the skill name, for example "Use acme-triage to explain this test failure"; the model loads that skill |
+| MCP tools | After granting access, ask the model to call one, for example "Call the acme-review echo tool with the text hello" |
+| Agents | Ask the model to delegate in natural language, or run `/dspack delegate <packId>/<name> <prompt>` yourself; an agent with `expose: session` can also be selected as the session mode for a new conversation |
+| Commands | Type the pack's command yourself, for example `/review README.md`; it hands the rendered content to the model |
+| Hooks | Once granted, they run automatically on their declared events rather than being called by the model; the example hook denies shell commands containing `rm -rf` |
+
+## Documentation index (technical implementation docs)
+
+This README covers the overview, installation, and first use. The following are the **detailed technical implementation documents**, split by topic. Use them and the source for exact command parameters, fields, defaults, load and unload semantics, security boundaries, and troubleshooting. The detailed documents are currently written in Chinese.
+
+| Path | Contents |
 |---|---|
 | [docs/README.md](docs/README.md) | Documentation index and one-minute model |
-| [docs/01-architecture.md](docs/01-architecture.md) | Where the loader sits, lifecycle, registration points |
-| [docs/02-skills.md](docs/02-skills.md) · [03-mcp.md](docs/03-mcp.md) · [04-agents.md](docs/04-agents.md) · [05-commands.md](docs/05-commands.md) · [06-hooks.md](docs/06-hooks.md) | One capability per document |
-| [docs/07-trust-and-registry.md](docs/07-trust-and-registry.md) | Records, fingerprints, reconciliation, `needs-review`, upgrade steps |
-| [docs/08-surface.md](docs/08-surface.md) | Every command and tool, worked examples, output visibility |
-| [docs/09-troubleshooting.md](docs/09-troubleshooting.md) | “I cannot see the skill / the command / my hook” and similar |
-| [docs/10-test-prompt.md](docs/10-test-prompt.md) | Copy-paste end-to-end acceptance prompt for the sample pack |
-| [docs/11-gaps.md](docs/11-gaps.md) | Known gaps, fixes, and what is covered by automated tests |
-| [docs/12-panel.md](docs/12-panel.md) | Web GUI panel: entry, register/remove dialogs, call log, routes, security model |
-| [docs/13-distribution.md](docs/13-distribution.md) | **Handing it to someone else**: GitHub/directory/tarball/npm routes, rename checklist, acceptance |
-| [SPEC.md](SPEC.md) | The dspack pack format |
-| [AGENTS.md](AGENTS.md) | Contributor rules: which docs each change must update, test and release flow |
+| [docs/01-architecture.md](docs/01-architecture.md) | Where the loader sits in DSH, lifecycle, registration points, and implementation choices |
+| [docs/02-skills.md](docs/02-skills.md) | Skill discovery, mapping, precedence, and conflict handling |
+| [docs/03-mcp.md](docs/03-mcp.md) | MCP configuration, transports, mounting, tool naming, and trust |
+| [docs/04-agents.md](docs/04-agents.md) | Agent presets, child-session injection, tool restriction, and delegation |
+| [docs/05-commands.md](docs/05-commands.md) | Pack command parsing, template rendering, registration, and execution |
+| [docs/06-hooks.md](docs/06-hooks.md) | Hook events, envelopes, decisions, subprocesses, and security boundaries |
+| [docs/07-trust-and-registry.md](docs/07-trust-and-registry.md) | Registration records, fingerprints, startup reconciliation, `needs-review`, and atomic writes |
+| [docs/08-surface.md](docs/08-surface.md) | Complete command and tool tables, examples, naming boundaries, and output visibility |
+| [docs/09-troubleshooting.md](docs/09-troubleshooting.md) | Common failures and fixes |
+| [docs/10-test-prompt.md](docs/10-test-prompt.md) | End-to-end acceptance prompt and expected results for the example pack |
+| [docs/11-gaps.md](docs/11-gaps.md) | Known gaps, deliberate deviations, and test coverage status |
+| [docs/12-panel.md](docs/12-panel.md) | Web GUI panel, host routes, data protocol, and security model |
+| [docs/13-distribution.md](docs/13-distribution.md) | Distribution routes, other install sources, rename checklist, and install troubleshooting |
+| [docs/14-feasibility-analysis.md](docs/14-feasibility-analysis.md) | Historical feasibility analysis (background, not normative) |
+| [SPEC.md](SPEC.md) | dspack pack format, trust model, and extension conventions |
 | [GLOSSARY.md](GLOSSARY.md) | Terminology |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+| [tests/README.md](tests/README.md) | Automated test coverage and how to run it |
+| [AGENTS.md](AGENTS.md) | Contribution rules, documentation map, tests, and release flow |
+| [CHANGELOG.md](CHANGELOG.md) | Observable changes in each version |
 
-## Tests
-
-```bash
-npm test
-```
-
-The suite runs under plain Node with a fake host context; it does not need a
-running Harness. See [tests/README.md](tests/README.md) for coverage and how to
-add a case.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+License: [MIT](LICENSE).
