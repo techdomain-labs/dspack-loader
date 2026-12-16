@@ -4,7 +4,10 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
-## [待发布]
+## [0.4.3] - 2026-12-16
+
+续聊已有 dspack 子会话并修复冷恢复注入；同时收录重写后的 README 与 Agent 文档。
+安装方式为 `github:techdomain-labs/dspack-loader#v0.4.3`。
 
 ### 新增
 
