@@ -40,13 +40,13 @@ GitHub / 本地目录 / tarball / npm 四条投递路线、对方的验收步骤
 ### 版本号里的 DSH 标记
 
 `package.json` 的 `version` 采用 `<项目版本>+dsh<DSH 版本>`，例如
-`0.4.3+dsh0.3.0-rc.1`。`+` 之后是 SemVer 的 **build metadata**，不参与排序，
-所以 `0.4.3+dsh0.3.0-rc.1` 与 `0.4.3` 是同一个版本号；它只回答“这一版是对着
+`0.4.4+dsh0.3.0-rc.3`。`+` 之后是 SemVer 的 **build metadata**，不参与排序，
+所以 `0.4.4+dsh0.3.0-rc.3` 与 `0.4.4` 是同一个版本号；它只回答“这一版是对着
 哪个 DSH 验过的”。
 
 **真正强制**兼容性的是同文件的 `engines.dsh`：DSH 激活前只认这个范围，装到不满足
 的版本会整包跳过。tag 仍然保持 `vX.Y.Z`（不带 `+dsh` 后缀），安装地址 pin 的也是它
-——`#v0.4.3` 与 `#v0.4.3+dsh0.3.0-rc.1` 都能用来指同一提交，但前者更短、排序更稳。
+——`#v0.4.4` 与 `#v0.4.4+dsh0.3.0-rc.3` 都能用来指同一提交，但前者更短、排序更稳。
 
 ### 历史对照表
 
@@ -60,6 +60,7 @@ GitHub / 本地目录 / tarball / npm 四条投递路线、对方的验收步骤
 | `v0.4.1` | 2026-12-13 | `0.4.1` | `^0.3.0-rc.1` | 文档与贡献约定 |
 | `v0.4.2` | 2026-12-13 | `0.4.2+dsh0.3.0-rc.1` | `^0.3.0-rc.1` | 首个带 `+dsh` 标记的版本 |
 | `v0.4.3` | 2026-12-16 | `0.4.3+dsh0.3.0-rc.1` | `^0.3.0-rc.1` | 续聊已有子会话与冷恢复注入 |
+| `v0.4.4` | 2026-12-16 | `0.4.4+dsh0.3.0-rc.3` | `^0.3.0-rc.1` | 移除无效的 skill 元数据字段并整理 skills 文档 |
 
 ## 2. 四条投递路线
 
@@ -71,8 +72,8 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 |---|---|---|---|---|
 | 本地目录 | 整个 `dspack-loader/` 文件夹（zip 即可） | 插件页填目录**绝对路径**；或 `dsh plugin add E:\path\dspack-loader` | 同一台机器、内网、要边改边用 | pnpm 记 `link:`，**源目录不能移动/删除**；升级 = 改源目录 + 重启/开关插件行 |
 | 压缩包 | `npm pack` 生成的 `*.tgz` | 插件页填 tgz **绝对路径**；或 `dsh plugin add E:\path\xxx.tgz` | 单文件、版本固定、最省心 | 装的是**副本**；升级 = 卸载后重装；兼容性检查在安装**之后**，失败会回滚 |
-| Git | 仓库地址 + tag | `dsh plugin add github:techdomain-labs/dspack-loader#v0.4.3` 或插件页填同一 spec | 公开/内网 Git，想留版本历史 | 需要 Git 与 Git 主机连通；仓库若有 `prepare` 构建脚本会被 pnpm 拦（**本包不需要构建**） |
-| npm | 发布后的 `包名@版本` | `dsh plugin add <包名>@0.4.3` 或插件页 | 多人、长期、要 semver | 先按 §3 确认 scope 归你 |
+| Git | 仓库地址 + tag | `dsh plugin add github:techdomain-labs/dspack-loader#v0.4.4` 或插件页填同一 spec | 公开/内网 Git，想留版本历史 | 需要 Git 与 Git 主机连通；仓库若有 `prepare` 构建脚本会被 pnpm 拦（**本包不需要构建**） |
+| npm | 发布后的 `包名@版本` | `dsh plugin add <包名>@0.4.4` 或插件页 | 多人、长期、要 semver | 先按 §3 确认 scope 归你 |
 
 ### 在 GitHub 上开源
 
@@ -81,7 +82,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 - 仓库根必须有 `package.json`、`cordis.patch.yml`；`lib/client.js` 也要提交
   （浏览器半边是预构建产物，不是构建生成物）。
 - `.gitignore` 不要忽略 `tests/`——测试要跟着仓库走，CI 才有东西可跑。
-- 打 tag（例如 `v0.4.3`），让别人 pin：`github:techdomain-labs/dspack-loader#v0.4.3`。
+- 打 tag（例如 `v0.4.4`），让别人 pin：`github:techdomain-labs/dspack-loader#v0.4.4`。
   不打 tag 装的是默认分支 HEAD，不可复现。
 - `package.json` 补 `license` / `repository` / `homepage`，仓库里放 `LICENSE`。
   公开仓库没有许可证 = 保留所有权利，**不是开源**。
@@ -136,7 +137,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 | 文档 | README / docs 里的包名与安装 spec | 只是误导 |
 
 一个更省事的替代：**不改名，用别名安装**。对方 profile 里写
-`"@techdomain-ai/dspack-loader": "npm:<你的包名>@0.4.3"`（`dsh plugin add` 的 spec 解析
+`"@techdomain-ai/dspack-loader": "npm:<你的包名>@0.4.4"`（`dsh plugin add` 的 spec 解析
 按注册表包名走，别名需要手工改 profile 的 `package.json` 再 `pnpm install`），
 安装名仍是 `@techdomain-ai/dspack-loader`，patch 行天然对得上；`./gate` 子路径导出也随
 别名解析，所以 preset 里的 gate 行同样有效。多人长期用还是建议正经改名。
@@ -147,7 +148,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
   （`incompatible-version`），可以：
 
   ```text
-  dsh plugin --profile <name> allow-version @techdomain-ai/dspack-loader@0.4.3 \
+  dsh plugin --profile <name> allow-version @techdomain-ai/dspack-loader@0.4.4 \
       --dsh-version <对方精确版本> --accept-risk
   ```
 
@@ -168,7 +169,7 @@ DSH 的插件安装入口（Web 侧栏 **插件 → 添加插件**）和 `dsh pl
 **建议的发送清单：**
 
 ```text
-dspack-loader-0.4.3.tgz          ← npm pack 产物（或整个目录）
+dspack-loader-0.4.4.tgz          ← npm pack 产物（或整个目录）
 安装说明.md                       ← 接收者视角的一页说明
 acme-review/                     ← 可选：让对面第一次就有包可登记
 ```
@@ -234,16 +235,16 @@ npm test
 npm pack --pack-destination ..\dist
 ```
 
-产物：`dist/techdomain-ai-dspack-loader-0.4.3+dsh0.3.0-rc.1.tgz`（scoped 包会把 `@scope/` 换成 `scope-`；文件名包含完整的 `version`，所以带有 `+dsh…` 构建标记）。
+产物：`dist/techdomain-ai-dspack-loader-0.4.4+dsh0.3.0-rc.3.tgz`（scoped 包会把 `@scope/` 换成 `scope-`；文件名包含完整的 `version`，所以带有 `+dsh…` 构建标记）。
 把 tgz、示例包和一份接收者说明压成一个 zip，就是可以直接发出去的分发包。
 
 GitHub 开源时，tag 之后再把 tgz 传上去，作为离线安装源（也能兜住连不上
 GitHub 的网络）：
 
 ```powershell
-git tag v0.4.3
+git tag v0.4.4
 git push --tags
-gh release create v0.4.3 "..\dist\techdomain-ai-dspack-loader-0.4.3+dsh0.3.0-rc.1.tgz" --title v0.4.3
+gh release create v0.4.4 "..\dist\techdomain-ai-dspack-loader-0.4.4+dsh0.3.0-rc.3.tgz" --title v0.4.4
 ```
 
 没有 `gh` 也行：在 GitHub 页面新建 Release，把 tgz 拖进去。

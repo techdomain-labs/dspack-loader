@@ -4,7 +4,10 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
-## [待发布]
+## [0.4.4] - 2026-12-16
+
+移除无效的 skill 元数据字段并整理 skills 文档。安装方式为
+`github:techdomain-labs/dspack-loader#v0.4.4`。
 
 ### 变更
 
