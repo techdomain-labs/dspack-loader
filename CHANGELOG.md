@@ -4,6 +4,12 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循
 语义化版本。当前基线见 [docs/11-gaps.md](docs/11-gaps.md)。
 
+## [待发布]
+
+### 变更
+
+- **移除 skill 的 `whenToUse` 字段**：DSH 的模型目录和 `skill` 工具只使用 `name` 与 `description`；`whenToUse` 不显示，也不参与模型选择。dspack-loader 不再解析、返回或转发该字段，旧包里保留它不会报错，只会被忽略。两个示例 skill 的触发条件已并入 `description`，`docs/02-skills.md` 与 `SPEC.md` 同步更新。
+
 ## [0.4.3] - 2026-12-16
 
 续聊已有 dspack 子会话并修复冷恢复注入；同时收录重写后的 README 与 Agent 文档。

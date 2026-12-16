@@ -1,7 +1,6 @@
 ---
 name: acme-code-review
-description: Review a diff or files for defects, missing tests, and project-convention violations.
-whenToUse: The user asks for a code review, or a change must be checked before merging.
+description: Review a diff or files for defects, missing tests, and project-convention violations. Use when the user asks for a code review or a change must be checked before merging.
 metadata:
   owner: acme
 ---

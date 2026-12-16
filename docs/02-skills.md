@@ -28,10 +28,10 @@ ctx.skills.registerProvider((control) => ({
   `capabilities.skills.paths` 覆盖（可多个）。
 - 目录名/文件名必须是 kebab-case（`^[a-z0-9]+(?:-[a-z0-9]+)*$`）。
 - frontmatter **必须**有 `name` 和 `description`；可选：
-  - `whenToUse`：显示在目录里的适用场景
   - `disable-model-invocation: true`：不进入模型目录
   - `user-invocable: false`：不进入用户可调用集合
   - `metadata`：任意键值，原样带到 candidate
+- `description` 同时是模型选择 skill 的依据：把“做什么”和“何时用”都写进去（DSH 的模型目录只渲染 `name` 和 `description`）。
 - 正文是 frontmatter 之后的内容，`skill` 工具加载时返回。
 
 ## 支持的内容
@@ -39,8 +39,7 @@ ctx.skills.registerProvider((control) => ({
 ```markdown
 ---
 name: acme-triage
-description: Triage a failing check into a root cause, a severity, and the next action.
-whenToUse: A test, build, or review gate failed and the cause is not obvious.
+description: Triage a failing check into a root cause, a severity, and the next action. Use when a test, build, or review gate failed and the cause is not obvious.
 ---
 
 # Triage
