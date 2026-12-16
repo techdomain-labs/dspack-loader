@@ -82,6 +82,24 @@ test('listed skill candidates omit whenToUse', async (t) => {
   dispose()
 })
 
+test('listed skill candidates omit metadata', async (t) => {
+  const root = await makePack(t, { name: 'skills' })
+  await writeFiles(root, {
+    'skills/triage/SKILL.md': '---\nname: triage\ndescription: Triage a failure\nmetadata:\n  owner: acme\n---\n\nBody.\n',
+  })
+  const { ctx, registry } = createFakeCtx()
+  const dispose = registerSkillProvider(ctx, {
+    roots: [path.join(root, 'skills')],
+    packId: 'acme',
+    excluded: new Set(),
+  })
+  const provider = registry.skills.get('dspack:acme')
+  const listed = await provider.list()
+  assert.deepEqual(listed.candidates.map((candidate) => candidate.name), ['triage'])
+  assert.equal('metadata' in listed.candidates[0], false)
+  dispose()
+})
+
 test('resolveSkillConflicts excludes names owned by an earlier pack', () => {
   const owners = new Map([
     ['shared', { packId: 'alpha', path: 'E:/alpha' }],

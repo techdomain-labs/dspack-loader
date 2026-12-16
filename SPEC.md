@@ -126,7 +126,7 @@ acme-review/                          # 包根
 
 - `<skillsRoot>/<name>/SKILL.md` 或 `<skillsRoot>/<name>.md`；
 - 只扫一层；`name` 必须 kebab-case（`^[a-z0-9]+(?:-[a-z0-9]+)*$`）；
-- frontmatter 必须含 `name`、`description`；`metadata`、`disable-model-invocation`、`user-invocable` 可选。
+- frontmatter 必须含 `name`、`description`；`disable-model-invocation`、`user-invocable` 可选。
 
 DSH 映射：
 
