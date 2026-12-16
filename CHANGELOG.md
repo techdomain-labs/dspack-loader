@@ -6,6 +6,14 @@
 
 ## [待发布]
 
+### 新增
+
+- **续聊已有子会话**：`dspack_delegate` 仍然每次新建会话；新增模型工具 `dspack_send_message`，按 `agent` + `subagentId` 给同一个 dspack 子会话再发一条消息（运行中的子会话在下一步收到；空闲或已结束的由 DSH 冷恢复后继续）。发送前用 subagent catalog 校验该会话属于调用方、可继续且 `label` 与 `agent` 一致，避免把消息发进别的 agent 的会话。新增 `dspack_list_conversations`（`agent?`、`limit?`，默认 50）列出当前已加载 dspack agent 的可继续会话，供模型按用户意图在「继续旧会话」与「新建会话」之间选择。二者只在存在可委派 agent 时注册，不增加斜杠命令。
+
+### 修复
+
+- **冷恢复的 `expose: subagent` 子会话重新注入**：此前加载器只在新建子会话的 `agent/created` 上注入正文并做工具限制/guard；子会话结束后被 `send_message` 或其他方式冷恢复时，新活实例拿不到这些注入。现在 `agent/created` 的 `source: 'resume'` 会按持久化的 `subagent` descriptor label 找回当前 dspack 定义并重新注入；`expose: session` 子会话仍由 DSH 按自己的 preset 恢复，不重复注入。
+
 ### 文档
 
 - **重写中英文 README**：两版现在使用同一套结构——居中标题与简介、安装和 DSH

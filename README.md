@@ -181,8 +181,12 @@ You do not need to remember model tool names. Ask for what you want in natural l
 | `dspack_status` | Show one pack's detailed status and diagnostics | "Show me acme-review's status and diagnostics." |
 | `dspack_rescan` | Re-read one pack or all packs from disk | "Rescan acme-review." |
 | `dspack_delegate` | Start a child session for a pack agent | "Have acme-review/fixer check README.md for spelling mistakes; list issues only." |
+| `dspack_list_conversations` | List continuable conversations of loaded dspack agents | "Show the existing fixer conversations." |
+| `dspack_send_message` | Continue one existing dspack conversation | "Continue that fixer conversation and check README.md again." |
 
 The `dspack_delegate` tool description lists the agents that can currently be delegated to. Include the full `<packId>/<name>` in your request to avoid guesswork. Delegated work runs asynchronously; its result later arrives as a message in the current session, so continue the conversation to use it. The tool is available when there is a delegable agent.
+
+Every `dspack_delegate` call starts a **new** conversation. To keep working in the same subagent conversation, use `dspack_send_message` with its `subagentId` (from the earlier delegation result or `dspack_list_conversations`). An idle or finished child is cold-resumed by DSH, so its dspack instructions and tool scope are still in force.
 
 The model can list, inspect, rescan, and delegate, but it **cannot register, remove, or change grants**. Only a person can do that through `/dspack add`, `/dspack remove`, or the Web GUI panel.
 

@@ -76,11 +76,13 @@ unload(插件行禁用)
 | skills | `ctx.skills.registerProvider(create)` | 全局层（无 scope） | 下一次 `agent/pre-step` | 返回的 disposer |
 | MCP | `ctx.plugin(McpClient, config)` | 全局层 | 下一次模型请求（工具表重算） | `fiber.dispose()` |
 | agents（session） | `ctx.agentPresets.register(definition)` | 预设注册表 | 新会话 / 委派时可选 | 返回的 unregister |
-| agents（subagent） | `agent/created` → `agent.ctx.inject(['tools','systemPrompt'])` | 该子会话 scope | 子会话第一次请求前 | 子 ctx 销毁 |
+| agents（subagent） | `agent/created` → `agent.ctx.inject(['tools','systemPrompt'])` | 该子会话 scope | 子会话新建或冷恢复后第一次请求前 | 子 ctx 销毁 |
 | 工具裁剪（preset） | `ctx.tools.restrict({deny})`（`gate.js` 行） | 该 preset scope | 立即（视图重算） | disposer |
 | commands | `ctx.commands.register(definition)` | 全局层 | 立即（用户下一次 `/`） | disposer |
 | hooks | `ctx.on(event, handler)` + `ctx.subprocess.spawn` | 插件 fiber | 立即 | disposer |
 | 委派 | `ctx.subagents.startActivation(spec)` | 调用时 | 子会话生命周期 | 子会话 |
+| 续聊 | `ctx.subagents.sendMessage(parent, childId, content, { signal })` | 调用时 | 立即（运行中下一步 / 空闲或结束则冷恢复） | 不新增资源 |
+| 会话发现 | `ctx.subagents.listDescendants(parent.id, signal)` | 调用时 | 只读，不恢复 Agent | — |
 | 检查工具 | `ctx.tools.register(toolDefinition)` | 全局层 | 下一次请求 | disposer |
 | Web GUI 面板 | `ctx.inject(['webServer'], …)` → `webServer.register({kind:'exact', path})` | 宿主 HTTP 监听器 | 立即 | 返回的 disposer（随 effect） |
 | 面板的浏览器半边 | `dsh.client` + `exports['./client']` → `sidebar.panellist` / `main` 槽位 | 浏览器模块系统 | 页面加载 | 槽位 disposer |

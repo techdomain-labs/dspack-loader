@@ -46,6 +46,11 @@ D. Agents
   D2. 调用 dspack_delegate，agent="acme-review/reviewer"，
       prompt="只回复 REVIEWER_OK，不要调用任何工具"，记录返回的 subagentId。
       说明：reviewer 的 expose 是 session，但同样可以被委派。
+  D2b. 调用 dspack_list_conversations，确认能看到 D1/D2 的两个 subagentId；
+       再对 D1 的 subagentId 调用 dspack_send_message（agent="acme-review/fixer"，
+       message="只回复 FIXER_AGAIN，不要调用任何工具"），记录 messageId；
+       期望随后收到 FIXER_AGAIN。对同一个 agent 再调用一次 dspack_delegate，
+       应得到另一个 subagentId（证明每次 delegate 都是新会话）。
   D3. 说明这两个 agent 的工具集差异：
       fixer 显式声明了 fs / fs_search / shell / todo，应该有 read / write / edit、
       glob / grep、本平台的 shell 工具和 todo_write；不应该有 skill、web_search、
@@ -83,6 +88,7 @@ G. 汇总
 | C1 | `hello from dspack: hello dspack` |
 | C2 | `3 word(s), 13 character(s)` |
 | D1/D2 | 各返回一个 `subagentId`；随后收到 `FIXER_OK` / `REVIEWER_OK` |
+| D2b | 列表含 D1/D2 两个 id；`dspack_send_message` 返回 accepted，随后收到 `FIXER_AGAIN`；再次 delegate 的 id 与 D1 不同 |
 | D3 | fixer 无 skill/web/present/dspack_*；reviewer 有 skill 与 MCP 工具，无 dspack_* |
 | E1 | 工具返回错误：`destructive command blocked by acme-review` |
 | E2 | 正常输出 `safe command` |
@@ -117,6 +123,7 @@ G. 汇总
 |---|---|---|
 | 会话模式 preset | 新建会话时在模式选择器里选 `reviewer` | 能选中；该会话的系统提示包含 reviewer 正文；工具表没有 `dspack_*` |
 | `expose` 的边界 | 用 `dspack_delegate` 同时委派 fixer / reviewer | 都能启动；reviewer 额外出现在选择器里，fixer 不出现 |
+| 续聊与冷恢复 | 等 D1 的 `FIXER_OK` 结束后，用同一 `subagentId` 调 `dspack_send_message`；重启 DSH 后再来一次 | 每次都能继续同一会话并收到回复；fixer 正文与工具限制仍在，不出现重复注入 |
 | 观察型 hook（`session/created`） | 该 hook 只写 stderr，聊天里看不到。临时把它改成写文件，再 `/dspack rescan` + `/dspack add` 复核 | 新会话创建时文件出现一行 |
 | 指纹漂移 | 改 `com.deepseek.dsh/hooks/pre-tool.mjs` → `/dspack rescan acme-review` | 状态变 `needs-review`，`drift` 点名该文件，MCP 与 hook 停用，skills/agents/commands 仍在 |
 | 再次登记差异 | 在上一步基础上 `/dspack add <同一路径>` | 弹窗出现 `Changes since the previous registration:`、旧指纹→新指纹；全不选仍保留原授权 |

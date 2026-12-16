@@ -138,6 +138,7 @@ npm test        # 64 个 node:test 用例，不需要启动 Harness
 | B12 `model` 字段的 route 预检 | 无（见 C7） | 当前仍留待子会话第一次请求报错；未来可做加载期探测 |
 | B13 侧边栏面板 | `tests/client.test.mjs` 覆盖槽位注册、卡片按钮、记录渲染与两个弹窗；`tests/web.test.mjs` 覆盖两条路由的状态码与七个动作；`tests/loader.test.mjs` 覆盖 `inspectPack` / `registerPack` / `forgetPack` | 真实 GUI：左侧栏出现 **dspack-loader** 行；「登记包」→ 检查示例包 → 勾选 `hooks` 登记成功且 `dspack_status` 显示 `by web-panel`；「删除」确认后卡片消失；「禁用」后卡片转灰、按钮变「启用」；每条调用的记录是独立卡片、失败转红；详见 [12-panel.md](12-panel.md) |
 | B14 命令输出弹窗 | `tests/client.test.mjs` 覆盖 `conversation.input.overlay` 注册、`command/executed` 过滤（只认 `/dspack…`）、按会话隔离、标题/正文拆分、错误配色与关闭 | 真实 GUI：敲 `/dspack list` → 卡片浮在输入框上沿（不是转录末尾）；`Esc` / 点外部 / `×` 都能关；换个会话不串台；刷新页面后弹窗消失、转录里那行记录仍在 |
+| B15 续聊与冷恢复 | `tests/delegation.test.mjs` 用假 ctx 覆盖 `sendMessage` 参数与归属校验、`listDescendants` 过滤、`source: 'resume'` 重新注入 | 真实 DSH：`dspack_delegate` 结束后用同一 `subagentId` 调 `dspack_send_message` 收到续聊回复；重启 DSH 后再发仍能冷恢复，正文与工具限制仍在；再次 `dspack_delegate` 得到不同的 id |
 
 ## C. 刻意偏差（不是缺口，已文档化）
 

@@ -181,8 +181,12 @@ my-pack/
 | `dspack_status` | 查看某个包的详细状态和诊断 | “看看 acme-review 的状态和诊断。” |
 | `dspack_rescan` | 从磁盘重扫一个包或全部包 | “重新扫描 acme-review 的改动。” |
 | `dspack_delegate` | 把任务交给包内 agent 的子会话 | “让 acme-review/fixer 检查 README.md 的拼写，只列出问题。” |
+| `dspack_list_conversations` | 列出当前已加载 dspack agent 的可继续会话 | “列出还有哪些 fixer 会话。” |
+| `dspack_send_message` | 继续一个已有的 dspack 子会话 | “继续刚才那个 fixer 会话，再检查一次 README.md。” |
 
 `dspack_delegate` 的工具说明会列出当前可委派的 agent；建议在自然语言里写出完整的 `<packId>/<name>`，避免模型猜错。委派任务异步运行，结果稍后会作为消息回到当前会话，继续对话即可使用结果。当前有可委派 agent 时才提供这个工具。
+
+每次 `dspack_delegate` 都会开**新**会话。要在同一个子会话里继续做事，把它的 `subagentId`（来自上次委派结果或 `dspack_list_conversations`）交给 `dspack_send_message`；空闲或已结束的子会话由 DSH 冷恢复，dspack 注入的正文和工具范围仍然有效。
 
 模型可以查询、重扫和委派，但**不能登记、删除或修改授权**。这些操作只能由人通过 `/dspack add`、`/dspack remove` 或 Web GUI 面板完成。
 
